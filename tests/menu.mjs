@@ -1,0 +1,13 @@
+// Plays like a person: real menu click, real keyboard and mouse, pause, resume, quality switch.
+import P from 'puppeteer-core'; const b = await P.launch({ channel: 'chrome', headless: true, args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'], defaultViewport: { width: 1280, height: 720 } });
+const p = await b.newPage(), log = new Set(); let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, x); }, wait = ms => new Promise(r => setTimeout(r, ms));
+p.on('pageerror', e => log.add('PAGEERR ' + e.message)); p.on('console', m => m.type() === 'error' && log.add(m.text().slice(0, 300))); p.on('requestfailed', r => log.add('REQ ' + r.url()));
+await p.goto(process.env.URL || 'http://localhost:5180/'); const ready = () => p.waitForFunction('window.READY||window.ERR', { timeout: 40000, polling: 200 }); await ready(); await wait(500); if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
+const st = () => p.evaluate(() => ({ paused: G.paused, lock: !!document.pointerLockElement, x: G.player.pos.x, z: G.player.pos.z, yaw: G.camYaw, car: G.player.car?.name, menu: !document.querySelector('#menu').classList.contains('off') }));
+let s = await st(); ok('menu shown, game paused', s.menu && s.paused); await p.click('#play'); await wait(600); s = await st(); ok('Play starts game + locks mouse', !s.paused && !s.menu && s.lock);
+await p.keyboard.down('KeyW'); await wait(1500); await p.keyboard.up('KeyW'); let t = await st(); const d = Math.hypot(t.x - s.x, t.z - s.z); ok('W walks', d > 1, d.toFixed(1) + 'm');
+await p.mouse.move(700, 360); await p.mouse.move(900, 360, { steps: 6 }); await wait(300); let u = await st(); ok('mouse turns camera', Math.abs(u.yaw - t.yaw) > .05, (u.yaw - t.yaw).toFixed(2));
+await p.keyboard.press('KeyM'); await wait(400); if (process.argv[3]) await p.screenshot({ path: process.argv[3] }); await p.keyboard.press('KeyM');
+await p.evaluate(() => document.exitPointerLock()); await wait(400); s = await st(); ok('releasing mouse pauses', s.paused && s.menu);
+for (const q of ['high', 'low']) { await p.evaluate(() => document.exitPointerLock()); await wait(500); await Promise.all([p.waitForNavigation({ timeout: 20000 }), p.click(`[data-q=${q}]`)]); await ready(); await p.click('#play'); await wait(3500); const r = await p.evaluate(() => ({ q: localStorage.oc_q, fps: G.fps | 0, rs: G.rs, err: window.ERR })); ok('quality ' + q, r.q === q && !r.err, `${r.fps} fps, scale ${r.rs.toFixed(2)}`); }
+ok('no console errors', !log.size, [...log].slice(0, 4).join(' | ')); await b.close(); process.exit(bad ? 1 : 0);
