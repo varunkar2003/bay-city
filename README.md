@@ -35,7 +35,7 @@ If it feels slow, pick **Low** graphics in the menu. It was built on a laptop wi
 | | |
 |---|---|
 | ![A red sports car on a city street](docs/drive.jpg) **Drive** cars, motorbikes and boats that dent, smoke and explode. | ![Driving away from the police](docs/chase.jpg) **Get chased** by patrol cars, officers on foot, roadblocks and a helicopter. |
-| ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through six linked chapters, plus four side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, clothes shop, gun shop and your safehouse. |
+| ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, clothes shop, gun shop and your safehouse. |
 | ![A speedboat at sea](docs/boat.jpg) **Explore** the beach, pier, highway, airport and open sea. | ![A pavement with shops and a mission marker](docs/street.jpg) **Watch the city** change with the time of day, traffic and people. |
 
 Money, clothes, cars, weapons and story progress are saved in your browser. Use **Settings** in the menu to export them to a file and import them in another browser.
@@ -54,7 +54,7 @@ Money, clothes, cars, weapons and story progress are saved in your browser. Use 
 | `M` / `V` | Map / camera | Map / camera |
 | `T` / `B` / `N` | Skip time / rain / mute | Skip time / rain / mute |
 
-Volume, mouse sensitivity and every letter key above, plus sprint and jump, can be changed under **Settings** in the menu. Xbox and PlayStation controllers are supported too. The yellow marker starts the story.
+Volume, mouse sensitivity and every letter key above, plus sprint and jump, can be changed under **Settings** in the menu. Xbox and PlayStation controllers are supported too. The yellow marker starts the story. Click anywhere on the big map to set a waypoint and get a route to it.
 
 ## Play with friends
 

@@ -1,7 +1,7 @@
 // Runs every test against a private copy of the game with the online server, three at a time (JOBS changes that). Needs Google Chrome.
 import { spawn } from 'node:child_process'; import { T as limit } from './browser.mjs';
 const port = process.env.PORT || '8791', url = `http://localhost:${port}/`, only = process.argv.slice(2).map(a => a.replace(/["^]/g, '')), sleep = ms => new Promise(r => setTimeout(r, ms));
-const list = ['play street', 'play law', 'net', 'story', 'story pad', 'shop', 'action', 'life', 'menu', 'settings', 'places ride', 'places roads', 'places rooms', 'arrest', 'traffic', 'carphysics'].filter(t => !only.length || only.some(o => t.startsWith(o)));
+const list = ['play street', 'play law', 'net', 'story', 'story pad', 'shop', 'action', 'life', 'menu', 'settings', 'jobs', 'nav', 'places ride', 'places roads', 'places rooms', 'arrest', 'traffic', 'carphysics'].filter(t => !only.length || only.some(o => t.startsWith(o)));
 const srv = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', port], { stdio: 'ignore', env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' } });
 const stop = () => { if (process.platform === 'win32') spawn('taskkill', ['/PID', srv.pid, '/T', '/F'], { stdio: 'ignore' }); else srv.kill(); };
 if (!list.length) { console.log('No test has that name.'); stop(); process.exit(1); }
