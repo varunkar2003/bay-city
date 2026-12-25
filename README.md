@@ -52,12 +52,13 @@ Money, clothes, cars, weapons and story progress are saved in your browser.
 | `1`–`4`, `R`, `C` | Weapon, reload, crouch | |
 | `Q` / `H` | | Radio / horn |
 | `M` / `V` | Map / camera | Map / camera |
+| `T` / `B` / `N` | Skip time / rain / mute | Skip time / rain / mute |
 
 Xbox and PlayStation controllers are supported too. The yellow marker starts the story.
 
 ## Play with friends
 
-Everyone who enters the same room code meets in the same city. Traffic, pedestrians and police are separate for each player.
+Everyone who enters the same room code meets in the same city. Traffic, pedestrians and police are separate for each player. Whoever has been in the room longest sets its time and weather.
 
 **Try it on your own computer:**
 
@@ -83,6 +84,7 @@ It prints your own link. Send that and a room code to your friends. The free pla
 npm install
 npm run dev     # reloads as you edit
 npm test        # plays the game by script, needs Google Chrome
+npm test story  # only the tests whose name starts with "story"
 ```
 
 | Folder | What's there |
@@ -92,6 +94,8 @@ npm test        # plays the game by script, needs Google Chrome
 | `public/assets/` | Models, textures and sounds |
 | `tools/blender/` | Python scripts that generate the models in Blender |
 | `tests/` | Scripts that drive, fight, shop and finish the story |
+
+On a machine without a graphics card, set `SOFTWARE=1` before `npm test`. Set `CHROME` to a file path to use another Chromium browser.
 
 To add a story chapter, add an entry to `CHAPTERS` in `src/story.js`. Each one is a list of steps, such as a scene, a place to drive to or a car to take.
 

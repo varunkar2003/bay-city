@@ -33,6 +33,7 @@ export const CHAPTERS = [
 export class Story {
   constructor(G) { this.G = G; this.m = G.missions.mk('#ffe14d'); this.m.scale.set(1.3, 2.4, 1.3); this.cast = {}; this.foes = []; this.crates = []; this.place(); }
   get n() { return this.G.shop.d.story; }
+  get list() { return CHAPTERS; }
   get ch() { return CHAPTERS[this.n]; }
   place() { const c = this.ch; this.m.visible = !!c; if (c) this.m.position.set(c.at.x, CURB + 1.2, c.at.z); }
   blip() { return this.ch ? [{ x: this.ch.at.x, z: this.ch.at.z, c: '#ffe14d', sq: 1 }] : []; }

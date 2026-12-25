@@ -1,11 +1,11 @@
 // Motorbikes, boats, highway, airport, marina and rooms. Arguments: "ride", "roads" or "rooms" to run one part.
-import P from 'puppeteer-core';
+import { launch, T } from './browser.mjs';
 const part = process.argv[2] || 'all', want = n => part === 'all' || part === n;
-const b = await P.launch({ channel: 'chrome', headless: true, args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'], defaultViewport: { width: 640, height: 360 } }), p = await b.newPage();
+const b = await launch({ defaultViewport: { width: 640, height: 360 } }), p = await b.newPage();
 p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); });
 p.on('console', m => ['error', 'warning', 'warn'].includes(m.type()) && /rror|room/.test(m.text()) && console.log('  !', m.text().slice(0, 300)));
 await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12');
-await p.waitForFunction('window.READY||window.ERR', { timeout: 60000, polling: 200 });
+await p.waitForFunction('window.READY||window.ERR', { timeout: T(60000), polling: 200 });
 const err = await p.evaluate('window.ERR||""');
 if (err) { console.log('FAIL  loads ', err.slice(0, 400)); await b.close(); process.exit(1); }
 
@@ -26,7 +26,7 @@ await p.evaluate(() => {
 if (want('ride')) await p.evaluate(() => {
   const g = G, T = g.traffic, pl = g.player;
   step('bike', () => {
-    T.max = 0; tp(57, 60); const v = car('bike', 57, 330, Math.PI); g.enter(v); g.I.d = { KeyW: 1 }; let top = 0, tilt = 1;
+    T.max = 0; for (let i = T.list.length - 1; i >= 0; i--) if (T.list[i].driver === 'npc') { T.list[i].remove(); T.list.splice(i, 1); } /* a clear road: nobody steers round what is ahead */ tp(57, 60); const v = car('bike', 57, 330, Math.PI); g.enter(v); g.I.d = { KeyW: 1 }; let top = 0, tilt = 1;
     run(6, () => { top = Math.max(top, v.speed); tilt = Math.min(tilt, v.phys.upY ?? 1); }); ok('motorbike accelerates and stays up', top > 24 && tilt > .9 && pl.car === v, `${(top * 3.6) | 0} km/h, upright ${tilt.toFixed(2)}`);
     g.I.d = { KeyA: 1 }; let lean = 0; run(.7, () => { lean = Math.min(lean, v.lean); }); ok('leans into a left turn', lean < -.2, lean.toFixed(2)); g.I.d = { KeyS: 1 }; run(3); g.I.d = {}; if (pl.car) g.exit();
     tp(57, 325); const w = car('bike', 57, 330, Math.PI / 2); g.enter(w); g.I.d = { KeyW: 1 }; g.god = false; pl.hp = 100; const t = run(9, () => pl.car !== w); g.I.d = {}; ok('hitting a wall throws you off', pl.car !== w && pl.hp < 100, `after ${t.toFixed(1)}s, hp ${pl.hp | 0}`); g.god = true; run(4);

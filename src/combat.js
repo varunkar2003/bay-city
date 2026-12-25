@@ -20,7 +20,7 @@ export class Combat {
   controls(dt) {
     const G = this.G, I = G.I, p = G.player, w = this.cur; this.gap = Math.max(0, this.gap - dt); if (this.reload > 0 && (this.reload -= dt) <= 0) this.fill();
     if (!G.shop.at) for (let i = 0; i < WEAPONS.length; i++) if (I.hit('Digit' + (i + 1))) this.pick(i); if (p.car || p.down || G.places.in) { p.aiming = false; return; }
-    if (I.hit('KeyC')) p.crouch = !p.crouch; if (I.hit('KeyR') && p.aiming) this.start(); p.aiming = !!I.mb[2];
+    if (I.hit('KeyC')) p.crouch = !p.crouch; if (I.hit('KeyR')) this.start(); p.aiming = !!I.mb[2];
     const click = I.click(0); if (!p.aiming) { if (click && p.punchT <= 0) G.punch(); return; } if (!(click || w.auto && I.mb[0]) || this.gap > 0 || this.reload > 0) return; if (this.mags[this.w] <= 0) return this.start(); this.fire();
   }
   start() { const m = this.cur.mag; if (this.reload > 0 || this.mags[this.w] >= m) return; if (!this.spare()) return this.G.hud.msg('Out of ammo', 1.2, 'warn'); this.reload = 1.1; this.G.audio.door(); }

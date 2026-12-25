@@ -8,31 +8,36 @@ export const SKINS = ['Male_Adult_09', ...PEDS];
 const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 export class Net {
-  constructor(G) { this.G = G; this.peers = new Map(); this.on = false; this.t = 0; this.safe = 0; }
+  constructor(G) { this.G = G; this.peers = new Map(); this.elders = new Set(); this.on = false; this.t = 0; this.safe = 0; }
   get humans() { return [...this.peers.values()].filter(p => p.h && !p.car).map(p => p.h); }
+  // whoever has been in the room longest sets its time and weather (numbers are reused, so a low one proves nothing)
+  get leads() { return !this.on || !this.elders.size; }
   static async available() { try { const r = await fetch('/api/health'); return r.ok && (await r.json()).online === true; } catch { return false; } }
 
   join(code, name, skin) {
+    // a new connection replaces the old one, which may still be closing: anything it reports late is ignored
+    this.ws?.close(); this.left = false; this.alone();
     return new Promise((ok, no) => {
       const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/room/${code}`); let done = false;
       const to = setTimeout(() => ws.close(), 10000);
       ws.onopen = () => this.send({ t: 'hi', name, skin });
-      ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'welcome') { done = true; clearTimeout(to); this.on = true; this.id = m.id; this.code = code; this.me = { name, skin }; this.dropped = 0; m.peers.forEach(p => this.add(p)); ok(m); } else if (this.on) this.got(m); };
-      ws.onclose = e => { clearTimeout(to); const was = this.on; this.on = false; for (const id of [...this.peers.keys()]) this.drop(id); if (!done) return no(new Error(e.reason || 'Could not reach the room')); if (was && !this.left) this.again(); };
+      ws.onmessage = e => { if (ws !== this.ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'welcome') { done = true; clearTimeout(to); this.on = true; this.id = m.id; this.code = code; this.me = { name, skin }; this.dropped = 0; m.peers.forEach(p => this.add(p)); this.elders = new Set(m.peers.map(p => p.id)); ok(m); } else if (this.on) this.got(m); };
+      ws.onclose = e => { clearTimeout(to); if (ws !== this.ws) return no(new Error('Replaced by a newer connection')); const was = this.on; this.alone(); if (!done) return no(new Error(e.reason || 'Could not reach the room')); if (was && !this.left) this.again(); };
     });
   }
   // lost connection: try again a few times with growing waits
-  again() { const n = this.dropped = (this.dropped || 0) + 1; if (n > 6) { this.G.hud.msg('Lost connection. You are now playing alone.', 5, 'warn'); return; } this.G.hud.msg('Reconnecting…', 2, 'warn'); setTimeout(() => this.join(this.code, this.me.name, this.me.skin).then(() => { this.G.hud.msg('Back online', 2); }, () => { this.dropped = n; this.again(); }), 600 * n); }
+  again() { const n = this.dropped = (this.dropped || 0) + 1; if (n > 6) { this.G.hud.msg('Lost connection. You are now playing alone.', 5, 'warn'); return; } this.G.hud.msg('Reconnecting…', 2, 'warn'); const old = this.ws; setTimeout(() => { if (this.ws !== old || this.left) return; const j = this.join(this.code, this.me.name, this.me.skin), ws = this.ws; j.then(() => { this.G.hud.msg('Back online', 2); }, () => { if (this.ws !== ws) return; this.dropped = n; this.again(); }); }, 600 * n); }
   reskin(skin) { if (!this.on) return; this.me.skin = skin; this.send({ t: 'skin', skin }); }
+  alone() { this.on = false; for (const id of [...this.peers.keys()]) this.drop(id); }
   leave() { this.left = true; this.ws?.close(1000); }
   send(o) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); }
 
   add(p) { if (this.peers.has(p.id)) this.drop(p.id); this.peers.set(p.id, { id: p.id, name: String(p.name), skin: SKINS.includes(p.skin) ? p.skin : SKINS[p.id % SKINS.length], color: COLORS[p.id % COLORS.length], buf: [], pos: new V3(0, -99, 0), hp: 100, shootT: 0 }); }
-  drop(id) { const p = this.peers.get(id); if (!p) return; this.uncar(p, true); if (p.h) { p.h.remove(); this.G.scene.remove(p.gun); this.G.scene.remove(p.tag); p.tag.material.map.dispose(); p.tag.material.dispose(); } this.peers.delete(id); }
+  drop(id) { this.elders.delete(id); const p = this.peers.get(id); if (!p) return; this.uncar(p, true); if (p.h) { p.h.remove(); this.G.scene.remove(p.gun); this.G.scene.remove(p.tag); p.tag.material.map.dispose(); p.tag.material.dispose(); } this.peers.delete(id); }
 
   got(m) {
     const G = this.G, p = this.peers.get(m.i ?? 0);
-    if (m.t === 'join') { this.add(m.p); this.line(m.p.name + ' joined', ''); if (this.id < m.p.id && ![...this.peers.keys()].some(k => k < this.id)) this.sky(); }
+    if (m.t === 'join') { this.add(m.p); this.line(m.p.name + ' joined', ''); this.sky(); }
     else if (m.t === 'sky') { G.sky.hour = m.h; G.sky.rainTarget = m.r; }
     else if (m.t === 'chat') this.line(m.i === this.id ? this.me.name : p?.name || '?', m.x, m.i === this.id ? '#fff' : p?.color);
     else if (!p) return;
@@ -45,7 +50,7 @@ export class Net {
   }
   hit(p, d, k, x = 0, z = 0) { this.send({ t: 'hit', to: p.id, d, k, x: r2(x), z: r2(z) }); }
   shot() { if (this.on) this.send({ t: 'shot' }); }
-  sky() { if (this.on) this.send({ t: 'sky', h: r3(this.G.sky.hour), r: this.G.sky.rainTarget ? 1 : 0 }); }
+  sky() { if (this.on && this.leads) this.send({ t: 'sky', h: r3(this.G.sky.hour), r: this.G.sky.rainTarget ? 1 : 0 }); }
   chat(x) { if (this.on && x.trim()) this.send({ t: 'chat', x: x.trim() }); }
   // names and messages come from other people, so they are only ever inserted as text
   line(who, x, color) { const b = document.querySelector('#log'), e = document.createElement('div'), n = document.createElement('b'); n.textContent = who; if (color) n.style.color = color; e.append(n, x ? '  ' + x : ''); b.append(e); while (b.children.length > 6) b.firstChild.remove(); setTimeout(() => e.remove(), 12000); }

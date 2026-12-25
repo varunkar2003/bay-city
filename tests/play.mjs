@@ -1,13 +1,13 @@
 // Gameplay test: runs the real game with rendering stubbed, so minutes of play take seconds.
 // Usage: node tests/play.mjs street | law     (two independent halves, safe to run together)
-import P from 'puppeteer-core';
+import { launch, T } from './browser.mjs';
 const part = process.argv[2] || 'street';
-const b = await P.launch({ channel: 'chrome', headless: true, args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 800, height: 450 } });
+const b = await launch({ args: ['--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 800, height: 450 } });
 const p = await b.newPage(), log = new Set();
 p.on('console', m => ['error', 'warn'].includes(m.type()) && log.add(m.text().slice(0, 300)));
 p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); });
 await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12');
-await p.waitForFunction('window.READY||window.ERR', { timeout: 40000, polling: 200 });
+await p.waitForFunction('window.READY||window.ERR', { timeout: T(40000), polling: 200 });
 
 const r = await p.evaluate(part => {
   const g = G, out = [], ok = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'}  ${n}  ${x}`);
@@ -44,13 +44,15 @@ const r = await p.evaluate(part => {
       tp(57, 45, Math.PI); const npc = T.list.filter(v => v.driver === 'npc' && !v.siren).sort((a, c) => a.pos.distanceTo(pl.pos) - c.pos.distanceTo(pl.pos))[0];
       pl.teleport(npc.pos.x + npc.fwd.z * 1.7, .2, npc.pos.z - npc.fwd.x * 1.7, 0); run(.05); key('KeyF'); run(.1); ok('steal occupied car', pl.car && pl.car.touched, `${pl.car?.name}, wanted ${g.wanted.toFixed(2)}`);
     });
+    // the stolen car may be a slow van, or a motorbike that throws its rider: crashes are tested in your own car, on a clear road
+    const own = () => { if (pl.car !== g.gift) { if (pl.car) g.exit(); run(.2); put(g.gift, 57, 45, Math.PI); tp(59, 45, Math.PI); run(.5); g.enter(g.gift); run(.1); } /* get in from beside it: the game goes by where you were on foot for a moment */ for (let i = T.list.length - 1; i >= 0; i--) { const v = T.list[i]; if (v !== g.gift && !v.keep && !v.parked && (v.driver === 'npc' || v.touched)) { v.remove(); T.list.splice(i, 1); } } }; // the stolen car too, or it may stand in the way
     step('hit pedestrian', () => {
-      if (!pl.car) g.enter(g.gift); put(pl.car, 57, 45, Math.PI); const h = g.people.peds.find(q => !q.down);
-      h.pos.set(57, 0, 33); h.cross = { x: 57, z: 30, i: h.i, j: h.j, s: h.s, u: 0, len: 9 }; h.fear = 0; h.walk = .01; hold('KeyW', 1); const w = g.wanted; run(2.5); hold('KeyW', 0);
+      own(); put(pl.car, 57, 45, Math.PI); const h = g.people.peds.find(q => !q.down && !q.cop);
+      h.pos.set(57, 0, 33); h.cross = { x: 57, z: 30, i: h.i, j: h.j, s: h.s, u: 0, len: 9 }; h.fear = 0; h.walk = .01; hold('KeyW', 1); const w = g.wanted; run(2.5, () => { if (!h.down && !h.dead) h.pos.set(57, 0, 33); /* does not step aside */ }); hold('KeyW', 0);
       ok('ped knocked down + wanted rises', (h.down || h.dead) && g.wanted > w, `wanted ${w.toFixed(1)} -> ${g.wanted.toFixed(1)}`);
     });
     step('props', () => {
-      const k = [...g.world.knock.values()].flat().find(q => q.kind === 'hydrant'), d0 = g.world.debris.length; put(pl.car, k.x, k.z + 9, Math.PI); hold('KeyW', 1); run(1.6); hold('KeyW', 0);
+      own(); const k = [...g.world.knock.values()].flat().find(q => q.kind === 'hydrant'), d0 = g.world.debris.length; put(pl.car, k.x, k.z + 9, Math.PI); hold('KeyW', 1); run(1.6); hold('KeyW', 0);
       ok('hydrant smashed', g.world.debris.length > d0 && g.world.fountains.some(f => f.big));
     });
   } else {
