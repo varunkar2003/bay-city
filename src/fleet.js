@@ -23,7 +23,14 @@ export class Fleet {
 // People: one shadow shape each, nothing drawn and no moving of bones while they are out of sight.
 export class Crowd {
   constructor(G) { this.G = G; }
-  cull(V) { for (const h of this.G.humans) { const g = h.group, s = h.shade; if (g.parent !== this.G.scene || !s) continue; const p = g.position, a = V.sees(p.x, p.y + .8, p.z, 1.6), b = V.shades(p.x, p.y + .8, p.z, 1.6); if (!!a !== h.shown) { h.shown = !!a; for (const m of h.meshes) m.layers.mask = a ? 1 : 0; } s.visible = !!b && h.meshes[0].visible; h.unseen = a || b ? 0 : 3; } }
+  cull(V) {
+    for (const h of this.G.humans) {
+      const g = h.group, s = h.shade, p = g.position, out = g.parent !== this.G.scene; // someone inside a room or on a stage of their own is always drawn
+      const a = out || V.sees(p.x, p.y + .8, p.z, 1.6) > 0, b = out || V.shades(p.x, p.y + .8, p.z, 1.6) > 0; if (a !== h.shown) { h.shown = a; for (const m of h.meshes) m.layers.mask = a ? 1 : 0; } s.visible = b && h.meshes[0].visible; h.unseen = !a && !b;
+      // close by, arms and hands may be posed by hand on top of the animation, so only those further off stop moving
+      if (h.unseen && Math.hypot(p.x - V.cam.x, p.z - V.cam.z) > 32) h.still = 3; else if (h.still) { h.still = 0; h.catchUp(); }
+    }
+  }
 }
 // The shadow of a whole person as one mesh. Hair and other cut-out parts keep their texture.
 const SKIN = ['skinIndex', 'skinWeight'];
