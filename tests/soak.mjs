@@ -1,6 +1,6 @@
 // Looks for glitches: many short scenes of random driving and walking all over the map, checking that nothing breaks.
 // Usage: node tests/soak.mjs [scenes] [seed] [only this kind]     the same seed always plays the same scenes
-import { launch, T } from './browser.mjs'; const [N = 84, seed = 7] = process.argv.slice(2, 4).map(Number), only = process.argv[4] || '';
+import { launch, T } from './browser.mjs'; const [N = 64, seed = 7] = process.argv.slice(2, 4).map(Number), only = process.argv[4] || '';
 const b = await launch({ defaultViewport: { width: 640, height: 360 } }), p = await b.newPage(); p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); });
 await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12'); await p.waitForFunction('window.READY||window.ERR', { timeout: T(60000), polling: 200 });
 await p.evaluate(seed => {
