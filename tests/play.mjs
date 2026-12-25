@@ -45,10 +45,10 @@ const r = await p.evaluate(part => {
       pl.teleport(npc.pos.x + npc.fwd.z * 1.7, .2, npc.pos.z - npc.fwd.x * 1.7, 0); run(.05); key('KeyF'); run(.1); ok('steal occupied car', pl.car && pl.car.touched, `${pl.car?.name}, wanted ${g.wanted.toFixed(2)}`);
     });
     // the stolen car may be a slow van, or a motorbike that throws its rider: crashes are tested in your own car, on a clear road
-    const own = () => { if (pl.car !== g.gift) { if (pl.car) g.exit(); run(.2); g.enter(g.gift); } for (let i = T.list.length - 1; i >= 0; i--) if (T.list[i].driver === 'npc') { T.list[i].remove(); T.list.splice(i, 1); } };
+    const own = () => { if (pl.car !== g.gift) { if (pl.car) g.exit(); run(.2); put(g.gift, 57, 45, Math.PI); tp(59, 45, Math.PI); run(.5); g.enter(g.gift); run(.1); } /* get in from beside it: the game goes by where you were on foot for a moment */ for (let i = T.list.length - 1; i >= 0; i--) if (T.list[i].driver === 'npc') { T.list[i].remove(); T.list.splice(i, 1); } };
     step('hit pedestrian', () => {
-      own(); put(pl.car, 57, 45, Math.PI); const h = g.people.peds.find(q => !q.down);
-      h.pos.set(57, 0, 33); h.cross = { x: 57, z: 30, i: h.i, j: h.j, s: h.s, u: 0, len: 9 }; h.fear = 0; h.walk = .01; hold('KeyW', 1); const w = g.wanted; run(2.5); hold('KeyW', 0);
+      own(); put(pl.car, 57, 45, Math.PI); const h = g.people.peds.find(q => !q.down && !q.cop);
+      h.pos.set(57, 0, 33); h.cross = { x: 57, z: 30, i: h.i, j: h.j, s: h.s, u: 0, len: 9 }; h.fear = 0; h.walk = .01; hold('KeyW', 1); const w = g.wanted; run(2.5, () => { if (!h.down && !h.dead) h.pos.set(57, 0, 33); /* does not step aside */ }); hold('KeyW', 0);
       ok('ped knocked down + wanted rises', (h.down || h.dead) && g.wanted > w, `wanted ${w.toFixed(1)} -> ${g.wanted.toFixed(1)}`);
     });
     step('props', () => {
