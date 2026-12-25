@@ -31,3 +31,18 @@ export function terrainH(x, z) {
   const hill = land * (6 + 92 * n * n + 26 * n) * (1 - smooth(-60, 60, south) * .97);
   return hill - beach * 7.5;
 }
+// what is under the wheels: 0 paved, 1 grass, 2 sand, 3 dirt path. Matches how the ground is drawn; plain comparisons, so cars can ask all the time
+export function surface(x, z) {
+  const ax = Math.abs(x), az = Math.abs(z);
+  if (ax < EDGE && az < EDGE) {
+    const i = Math.floor((x + HALF) / P), j = Math.floor((z + HALF) / P); if (i !== 3 && i !== 1 || PARKS[i + ',' + j] !== 'park') return 0;
+    const u = x - blockPos(i), v = z - blockPos(j); if (Math.max(Math.abs(u), Math.abs(v)) > BLOCK / 2 - SW) return 0;
+    const d = Math.hypot(u, v); return Math.abs(d - 19) < 1.7 || d > 19 && Math.min(Math.abs(u - v), Math.abs(u + v)) < 2.4 ? 3 : 1;
+  }
+  if (x > AIR.x0 && x < AIR.x1 && z > AIR.z0 && z < AIR.z1 || Math.abs(x - PIER.x) < 2.6 && z > PIER.z0) return 0;
+  // the ring highway is a rectangle with rounded corners, open to the south
+  const c = HW - HWR, s = z > 0 ? HALF - HWR : -c, dx = ax - c, dz = z > 0 ? z - s : s - z;
+  if (dx > 0 && dz > 0 ? Math.abs(Math.hypot(dx, dz) - HWR) < 10.6 : dz <= 0 ? Math.abs(ax - HW) < 10.6 : z < 0 ? Math.abs(z + HW) < 10.6 : ax > HALF && Math.abs(z - HALF) < 10.6) return 0;
+  for (const l of LINKS) if (l[1] === l[3] ? Math.abs(z - l[1]) < 6.2 && x > Math.min(l[0], l[2]) && x < Math.max(l[0], l[2]) : Math.abs(x - l[0]) < 6.2 && z > Math.min(l[1], l[3]) && z < Math.max(l[1], l[3])) return 0;
+  return z > EDGE + 10 ? 2 : 1;
+}
