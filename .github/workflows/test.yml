@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: ['play carphysics', 'net menu', 'story shop', 'action life', 'places', 'arrest traffic']
+        tests: ['play carphysics', 'net menu settings', 'story shop', 'action life', 'places', 'arrest traffic']
     env:
       SOFTWARE: 1 # the runners have no graphics card
       JOBS: 2
