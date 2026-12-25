@@ -10,7 +10,8 @@
 //   blips()                                extra map markers: [{ x, z, c, sq }]
 //   stats(s)                               change the player's limits: s.hp (100), s.stam (how fast sprinting tires, 1), s.drive (0)
 //   shot(cam, dt)                          place the camera and return true to take it over
-const LIST = [];
+import { Food } from './food.js';
+const LIST = [Food];
 
 export const cleanAddons = (d, o) => { for (const A of LIST) if (A.id) o[A.id] = A.clean(d[A.id]); return o; };
 export class Addons {
