@@ -1,9 +1,9 @@
-// Plays all six chapters by script, then checks progress is saved. "pad" checks the controller and sound instead.
-import P from 'puppeteer-core';
-const part = process.argv[2] || 'story', b = await P.launch({ channel: 'chrome', headless: true, args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 640, height: 360 } }), p = await b.newPage();
+// Plays every chapter by script, then checks progress is saved. "pad" checks the controller and sound instead.
+import { launch, T } from './browser.mjs';
+const part = process.argv[2] || 'story', b = await launch({ args: ['--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 640, height: 360 } }), p = await b.newPage();
 p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); });
 const load = async () => {
-  await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12'); await p.waitForFunction('window.READY||window.ERR', { timeout: 60000, polling: 200 });
+  await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12'); await p.waitForFunction('window.READY||window.ERR', { timeout: T(60000), polling: 200 });
   const e = await p.evaluate('window.ERR||""'); if (e) { console.log('FAIL  loads ', e.slice(0, 400)); await b.close(); process.exit(1); }
   await p.evaluate(() => {
     const g = G, real = g.frame.bind(g); g.frame = () => { }; g.composer.render = () => { }; g.world.cull = () => { }; g.god = true; g.traffic.max = 4; window.out = []; window.ok = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'}  ${n}  ${x}`);
@@ -13,7 +13,7 @@ const load = async () => {
 };
 await load();
 if (part === 'story') {
-  for (let n = 0; n < 6; n++) await p.evaluate(n => {
+  const chapters = await p.evaluate(() => G.story.list.length); for (let n = 0; n < chapters; n++) await p.evaluate(n => {
     const g = G, st = g.story, pl = g.player; try {
       if (pl.car) g.exit(); g.over = 0; g.wanted = 0; g.missions.cool = 0; pl.hp = 100; if (pl.down) { pl.rise(); pl.col.setEnabled(true); } const c = st.ch, log = [], cash = g.money; put(pl, c.at.x, c.at.z); key('KeyE'); if (!g.missions.cur) return ok(c.name, false, 'did not start');
       let guard = 0, lines = 0; while (g.missions.cur && guard++ < 60) {
@@ -33,7 +33,7 @@ if (part === 'story') {
     } catch (e) { ok(`chapter ${n + 1} threw`, false, e.stack.slice(0, 500)); g.shop.d.story = n + 1; }
   }, n);
   await p.evaluate(() => { ok('marker goes away when the story is done', !G.story.ch && !G.story.blip().length); G.shop.d.story = 3; G.shop.save(); }); (await p.evaluate('out')).forEach(l => console.log(l)); const f1 = (await p.evaluate('out')).some(l => l.startsWith('FAIL'));
-  await load(); await p.evaluate(() => { ok('progress survives a reload', G.shop.d.story === 3, G.story.ch.name); const c = G.story.ch; put(G.player, c.at.x, c.at.z); key('KeyE'); for (let i = 0; i < 5; i++) { run(.5); key('KeyE'); } const on = !!G.missions.cur; G.story.i = -1; if (G.story.scene) G.story.scene = null; G.player.knock({ x: 3, y: 3, z: 0 }); run(.2); G.story.next(); run(.3); const A = G.player.pos, B = G.story.cast.mara?.pos; ok('a scene works even if you were knocked over', !G.player.down && B && Math.abs(Math.hypot(A.x - B.x, A.z - B.z) - 1.75) < .3, B && Math.hypot(A.x - B.x, A.z - B.z).toFixed(2) + 'm apart'); while (G.story.scene) G.story.line(); run(.2); key('KeyX'); run(.2); ok('X abandons a chapter cleanly', on && !G.missions.cur && !G.story.scene && G.shop.d.story === 3 && !Object.keys(G.story.cast).length); }); if (f1) await p.evaluate(() => out.push('FAIL  see above'));
+  await load(); await p.evaluate(() => { { const L = G.story.list, n = L.length; L.push(L[0]); G.shop.d.story = n + 1; G.shop.save(); G.shop.load(); ok('a finished extra chapter stays finished', G.shop.d.story === n + 1, `${G.shop.d.story} of ${n + 1}`); L.pop(); G.shop.d.story = 3; G.shop.save(); } ok('progress survives a reload', G.shop.d.story === 3, G.story.ch.name); const c = G.story.ch; put(G.player, c.at.x, c.at.z); key('KeyE'); for (let i = 0; i < 5; i++) { run(.5); key('KeyE'); } const on = !!G.missions.cur; G.story.i = -1; if (G.story.scene) G.story.scene = null; G.player.knock({ x: 3, y: 3, z: 0 }); run(.2); G.story.next(); run(.3); const A = G.player.pos, B = G.story.cast.mara?.pos; ok('a scene works even if you were knocked over', !G.player.down && B && Math.abs(Math.hypot(A.x - B.x, A.z - B.z) - 1.75) < .3, B && Math.hypot(A.x - B.x, A.z - B.z).toFixed(2) + 'm apart'); while (G.story.scene) G.story.line(); run(.2); key('KeyX'); run(.2); ok('X abandons a chapter cleanly', on && !G.missions.cur && !G.story.scene && G.shop.d.story === 3 && !Object.keys(G.story.cast).length); }); if (f1) await p.evaluate(() => out.push('FAIL  see above'));
 } else {
   await p.evaluate(() => {
     const g = G, pl = g.player, pad = { connected: true, mapping: 'standard', id: 'Xbox test pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0 })) }; navigator.getGamepads = () => [pad]; const set = (i, v) => { pad.buttons[i].value = v; }, tap = i => { set(i, 1); run(.07); set(i, 0); run(.07); };
@@ -42,7 +42,7 @@ if (part === 'story') {
     const v = g.gift; put(v, 57, 200, Math.PI); put(pl, 59.2, 200); tap(3); ok('Y gets in the car', pl.car === v); set(7, 1); run(2.5); const s = v.speed; pad.axes[0] = -.6; run(.5); ok('trigger drives, stick steers', s > 8 && v.phys.steer > .02, `${(s * 3.6) | 0} km/h, steer ${v.phys.steer.toFixed(2)}`); set(7, 0); pad.axes[0] = 0; set(6, 1); run(2.5); set(6, 0); tap(3); ok('Y gets out again', !pl.car);
     const q = g.shop.places.find(x => x.id === 'wear'); g.money = 1000; g.wanted = 0; put(pl, q.x, q.z); run(.2); ok('hints show pad buttons', /<k>A<\/k>/.test(document.querySelector('#hint').innerHTML), document.querySelector('#hint').textContent); tap(0); const o = [!!g.shop.at, g.pad.sel]; tap(13); o.push(!!g.shop.at, g.pad.sel, document.querySelectorAll('#shop div')[1]?.textContent); tap(0); ok('d-pad and A buy from a menu', g.shop.d.skin === 'Male_Adult_01', g.shop.d.skin + ' ' + JSON.stringify(o) + ' $' + Math.round(g.money)); tap(1); ok('B closes the menu', !g.shop.at);
   });
-  await p.evaluate(() => G.audio.start()); const n = await p.waitForFunction('G.audio.streetR', { timeout: 15000 }).then(() => 1, () => 0); await p.evaluate(n => {
+  await p.evaluate(() => G.audio.start()); const n = await p.waitForFunction('G.audio.streetR', { timeout: T(15000) }).then(() => 1, () => 0); await p.evaluate(n => {
     const a = G.audio; ok('all recordings load', n && Object.keys(a.rec).length === 9 && a.engR && a.heli, Object.keys(a.rec || {}).join(' ')); const v = G.gift; if (!G.player.car) G.enter(v); v.health = 100; run(.5); a.shot(1, 'rifle'); a.heliV = 1; run(.2);
     ok('sound settings are valid numbers', a.on && [a.streetR.g.gain, a.engR[0].g.gain, a.engR[0].s.playbackRate, a.heli.g.gain, a.city.g.gain].every(x => Number.isFinite(x.value)), a.engR.map(e => e.s.playbackRate.value.toFixed(2)).join(' '));
   }, n);

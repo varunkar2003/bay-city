@@ -1,13 +1,13 @@
 // Gameplay test: runs the real game with rendering stubbed, so minutes of play take seconds.
 // Usage: node tests/play.mjs street | law     (two independent halves, safe to run together)
-import P from 'puppeteer-core';
+import { launch, T } from './browser.mjs';
 const part = process.argv[2] || 'street';
-const b = await P.launch({ channel: 'chrome', headless: true, args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 800, height: 450 } });
+const b = await launch({ args: ['--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 800, height: 450 } });
 const p = await b.newPage(), log = new Set();
 p.on('console', m => ['error', 'warn'].includes(m.type()) && log.add(m.text().slice(0, 300)));
 p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); });
 await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12');
-await p.waitForFunction('window.READY||window.ERR', { timeout: 40000, polling: 200 });
+await p.waitForFunction('window.READY||window.ERR', { timeout: T(40000), polling: 200 });
 
 const r = await p.evaluate(part => {
   const g = G, out = [], ok = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'}  ${n}  ${x}`);

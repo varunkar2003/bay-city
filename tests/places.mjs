@@ -1,11 +1,11 @@
 // Motorbikes, boats, highway, airport, marina and rooms. Arguments: "ride", "roads" or "rooms" to run one part.
-import P from 'puppeteer-core';
+import { launch, T } from './browser.mjs';
 const part = process.argv[2] || 'all', want = n => part === 'all' || part === n;
-const b = await P.launch({ channel: 'chrome', headless: true, args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'], defaultViewport: { width: 640, height: 360 } }), p = await b.newPage();
+const b = await launch({ defaultViewport: { width: 640, height: 360 } }), p = await b.newPage();
 p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); });
 p.on('console', m => ['error', 'warning', 'warn'].includes(m.type()) && /rror|room/.test(m.text()) && console.log('  !', m.text().slice(0, 300)));
 await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&q=low&h=12');
-await p.waitForFunction('window.READY||window.ERR', { timeout: 60000, polling: 200 });
+await p.waitForFunction('window.READY||window.ERR', { timeout: T(60000), polling: 200 });
 const err = await p.evaluate('window.ERR||""');
 if (err) { console.log('FAIL  loads ', err.slice(0, 400)); await b.close(); process.exit(1); }
 
