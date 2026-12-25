@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { N, roadPos, blockPos, CURB } from './layout.js'; import { route, snap } from './nav.js'; import { JOBS } from './jobs.js';
+import { N, P, AIR, roadPos, blockPos, CURB } from './layout.js'; import { route, snap } from './nav.js'; import { JOBS } from './jobs.js';
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r, node = (i, j) => ({ x: roadPos(i), z: roadPos(j) });
 export class Missions {
   constructor(G) { this.G = G; this.cur = null; this.done = JSON.parse(localStorage.getItem('oc_done') || '{}'); this.route = null;
@@ -10,8 +10,8 @@ export class Missions {
   target(t, r = 5) { this.cur.t = t; this.cur.r = r; this.mark.visible = !!t; if (t) { this.mark.position.set(t.x, 2.2, t.z); this.mark.scale.set(r, 4.5, r); } this.rt = 0; }
   // the way to the mission's target, or to the player's own waypoint; boats go straight there
   gps() { const t = this.cur?.t || this.way, p = this.G.player; this.route = !t ? null : p.car?.spec.boat ? [[p.pos.x, p.pos.z], [t.x, t.z]] : route(p.pos, t); }
-  // a car can only get as near as the closest road
-  kerb() { if (this.kw !== this.way) { this.kw = this.way; this.kp = snap(this.way.x, this.way.z); } return this.kp; }
+  // a car can only get as near to the middle of a block as the closest road; anywhere further out it can drive right up
+  kerb() { if (this.kw !== this.way) { this.kw = this.way; const w = this.way, q = snap(w.x, w.z); this.kp = q.d < P / 2 + 1 && !(w.x > AIR.x0 && w.x < AIR.x1 && w.z > AIR.z0 && w.z < AIR.z1) ? q : w; } return this.kp; }
   // set a waypoint, or clear it by choosing the same place again; markers close by are picked exactly
   waypoint(x, z) { const G = this.G, q = { x, z }; if (this.way && near(this.way, q, 22)) this.way = null; else { const m = this.blips().find(b => near(b, q, 18)); this.way = m ? { x: m.x, z: m.z } : q; } this.gps(); G.audio.blip(this.way ? 700 : 400); }
   start(s) { const G = this.G, L = (a, k) => { let i = Math.floor(Math.random() * N), j = Math.floor(Math.random() * N); return Math.abs(blockPos(i) - a.x) + Math.abs(blockPos(j) - a.z) < 180 && k < 30 ? L(a, k + 1) : { x: roadPos(i) + 7.2, z: blockPos(j) + 8 }; }; const c = this.cur = { s, id: s.id, n: 0 }; G.hud.big_(s.name, s.info, 'mis'); G.audio.blip(520); if (JOBS[s.id]) JOBS[s.id].begin(this, c); if (s.id === 'deliver') { c.stops = []; let a = s; for (let i = 0; i < 3; i++) c.stops.push(a = L(a, 0)); c.time = 130; this.target(c.stops[0], 4); } if (s.id === 'race') { c.stops = [[5, 5], [5, 3], [6, 3], [6, 1], [3, 1], [3, 4], [1, 4], [1, 6], [4, 6], [5, 5]].map(a => node(...a)); c.time = 125; this.target(c.stops[0], 8); } if (s.id === 'heat') { c.time = 200; this.target(null); } if (s.id === 'boost') { c.time = 210; this.target(null); c.gar = { x: blockPos(0), z: blockPos(1) - 28 }; } }

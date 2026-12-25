@@ -1,5 +1,5 @@
 // Extras for driving: dust from loose ground, and a way back to the road for a car that is stuck.
-import { AIR, PIER, SEA } from './layout.js'; import { lanes } from './nav.js'; import { U } from './materials.js';
+import { AIR, PIER, SEA, terrainH } from './layout.js'; import { lanes } from './nav.js'; import { U } from './materials.js';
 export const DUST = [undefined, [.42, .37, .25], [.74, .64, .47], [.55, .46, .33]]; // by surface; paved roads give plain smoke
 const HOLD = 1.2, REST = 8;
 export class Driving {
@@ -9,8 +9,8 @@ export class Driving {
     const G = this.G, v = G.player.car, on = v && G.I.k('KeyU'); this.cool = Math.max(0, this.cool - dt); if (!on) { this.t = 0; this.used = false; return ''; } if (this.used) return '';
     const no = v.health <= 0 ? 'This car is finished' : G.wanted > 0 ? 'Not while the police are after you' : this.cool > 0 ? `You can do that again in ${Math.ceil(this.cool)} seconds` : '';
     if (no) { this.used = true; G.audio.blip(220); G.hud.msg(no, 1.8, 'warn'); return ''; }
-    this.t += dt; if (this.t < HOLD) { const n = Math.min(5, Math.floor(this.t / HOLD * 6)); G.hud.msg(`${v.spec.boat ? 'Back to the dock' : 'Back to the road'} ${'▪'.repeat(n)}${'▫'.repeat(5 - n)}`, .3); return ''; }
-    this.used = true; this.t = 0; if (this.free(v)) { this.cool = REST; G.audio.blip(700); G.hud.msg(v.spec.boat ? 'Back at the dock' : 'Back on the road', 1.8); } else { G.audio.blip(220); G.hud.msg('No free road near here', 2, 'warn'); } return '';
+    this.t += dt; if (this.t < HOLD) { const n = Math.min(5, Math.floor(this.t / HOLD * 6)); G.hud.msg(`${v.spec.boat ? this.G.missions.cur ? 'Back to open water' : 'Back to the dock' : 'Back to the road'} ${'▪'.repeat(n)}${'▫'.repeat(5 - n)}`, .3); return ''; }
+    this.used = true; this.t = 0; if (this.free(v)) { this.cool = REST; G.audio.blip(700); G.hud.msg(v.spec.boat ? G.missions.cur ? 'Back in open water' : 'Back at the dock' : 'Back on the road', 1.8); } else { G.audio.blip(220); G.hud.msg(v.spec.boat ? 'No open water near here' : 'No free road near here', 2, 'warn'); } return '';
   }
   // is there room for this car, a little longer and wider than it is? low = height to start looking from, above the ground
   room(v, q, low) {
@@ -19,6 +19,8 @@ export class Driving {
   }
   spots(v) {
     const p = v.pos, yaw = Math.atan2(v.fwd.x, v.fwd.z), L = [];
+    // in a mission the dock may be the finish, so only move to the nearest open water
+    if (v.spec.boat && this.G.missions.cur) { for (let r = 0; r <= 160; r += 8) for (let a = 0; a < (r ? 16 : 1); a++) { const x = p.x + Math.cos(a * .3927) * r, z = p.z + Math.sin(a * .3927) * r; if ([[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(([i, j]) => terrainH(x + i, z + j) < SEA - 1.5)) L.push({ x, z, yaw }); } return L; }
     if (v.spec.boat) { for (const z of [22, 30, 38]) for (const x of [-9, 9, -20, 20, -31, 31]) L.push({ x: PIER.x + x, z: PIER.z1 + z, yaw: 0 }); return L; }
     // the airport is all tarmac, so anywhere free will do
     if (p.x > AIR.x0 && p.x < AIR.x1 && p.z > AIR.z0 && p.z < AIR.z1) { for (let r = 0; r <= 48; r += 6) for (let a = 0; a < (r ? 12 : 1); a++) { const x = p.x + Math.cos(a * .5236) * r, z = p.z + Math.sin(a * .5236) * r; if (x > AIR.x0 + 6 && x < AIR.x1 - 6 && z > AIR.z0 + 6 && z < AIR.z1 - 6) L.push({ x, z, yaw }); } if (L.length) return L; }

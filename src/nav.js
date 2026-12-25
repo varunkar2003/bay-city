@@ -23,7 +23,7 @@ export function route(from, to) {
 }
 // places to put a car near x, z, closest first: in a lane, facing along it, on the side that suits the way it was pointing
 export function lanes(x, z, yaw, reach = 90) {
-  const { pts, edges } = graph(), out = [], fx = Math.sin(yaw), fz = Math.cos(yaw), grid = (N + 1) ** 2, seen = (X, Z) => out.some(q => Math.abs(q.x - X) + Math.abs(q.z - Z) < 1);
+  const { pts, edges } = graph(), out = [], fx = Math.sin(yaw), fz = Math.cos(yaw), grid = (N + 1) ** 2, had = new Set(), seen = (X, Z) => { const k = Math.round(X) * 4096 + Math.round(Z); return had.has(k) || !had.add(k); };
   for (const [i, j] of edges) {
     const a = pts[i], b = pts[j], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 9) continue; const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, street = i < grid && j < grid, t0 = (x - a[0]) * ux + (z - a[1]) * uz; if (Math.abs((x - a[0]) * uz - (z - a[1]) * ux) > reach || t0 < -reach || t0 > L + reach) continue;
     const m = street ? 17 : 0, mid = Math.max(m, Math.min(L - m, t0)), ahead = ux * fx + uz * fz >= 0 ? 1 : -1;

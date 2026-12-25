@@ -31,8 +31,10 @@ export function terrainH(x, z) {
   const hill = land * (6 + 92 * n * n + 26 * n) * (1 - smooth(-60, 60, south) * .97);
   return hill - beach * 7.5;
 }
+export const BEACH_RAMPS = [blockPos(3), blockPos(1) - 20]; // x of each, 13 m long and 6 m wide
 // what is under the wheels: 0 paved, 1 grass, 2 sand, 3 dirt path. Matches how the ground is drawn; plain comparisons, so cars can ask all the time
 export function surface(x, z) {
+  if (Math.abs(z - EDGE - 13) < 6.5) for (const r of BEACH_RAMPS) if (Math.abs(x - r) < 3) return 0;
   const ax = Math.abs(x), az = Math.abs(z);
   if (ax < EDGE && az < EDGE) {
     const i = Math.floor((x + HALF) / P), j = Math.floor((z + HALF) / P); if (i !== 3 && i !== 1 || PARKS[i + ',' + j] !== 'park') return 0;
