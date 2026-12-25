@@ -1,6 +1,6 @@
 // Plays like a person: real menu click, real keyboard and mouse, pause, resume, quality switch.
-import { launch, skipDrawing, T, until } from './browser.mjs'; const b = await launch({ defaultViewport: { width: 1280, height: 720 } });
-const p = await b.newPage(); await skipDrawing(p); const log = new Set(); let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, x); }, wait = ms => new Promise(r => setTimeout(r, ms));
+import { launch, drawOnce, T, until } from './browser.mjs'; const b = await launch({ draw: true, defaultViewport: { width: 1280, height: 720 } });
+const p = await b.newPage(); await drawOnce(p); const log = new Set(); let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, x); }, wait = ms => new Promise(r => setTimeout(r, ms));
 p.on('pageerror', e => log.add('PAGEERR ' + e.message)); p.on('console', m => m.type() === 'error' && log.add(m.text().slice(0, 300))); p.on('requestfailed', r => log.add('REQ ' + r.url()));
 await p.goto(process.env.URL || 'http://localhost:5180/'); const ready = () => p.waitForFunction('window.READY||window.ERR', { timeout: T(40000), polling: 200 }); await ready(); await wait(500); if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
 const st = () => p.evaluate(() => ({ paused: G.paused, lock: !!document.pointerLockElement, x: G.player.pos.x, z: G.player.pos.z, yaw: G.camYaw, car: G.player.car?.name, menu: !document.querySelector('#menu').classList.contains('off') }));

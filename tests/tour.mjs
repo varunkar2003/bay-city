@@ -1,6 +1,6 @@
 // node tests/tour.mjs OUTDIR name1 "js" [ms] name2 "js" [ms] ...  one page load, many views (much faster than one launch per shot)
 import { launch, T } from './browser.mjs'; const [out, ...a] = process.argv.slice(2);
-const b = await launch({ args: ['--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1600, height: 900 } });
+const b = await launch({ draw: true, args: ['--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1600, height: 900 } });
 const p = await b.newPage(), log = []; p.on('console', m => { if (['error', 'warn'].includes(m.type())) log.push(m.text().slice(0, 500)); }); p.on('pageerror', e => log.push('PAGEERR ' + e.message));
 let t = Date.now(); p.on('pageerror', e => { console.log('PAGEERR', e.message); process.exit(1); }); await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1' + (process.env.QS || '')); await p.waitForFunction('window.READY||window.ERR', { timeout: T(35000), polling: 200 }).catch(() => log.push('TIMEOUT')); console.log('load', Date.now() - t, 'ms'); { const e = await p.evaluate('window.ERR || (window.READY ? 0 : "not ready")'); if (e) { console.log('ERR', e, log.join(' | ')); await b.close(); process.exit(1); } }
 await p.evaluate(() => { window.go = (x, z, yaw, h, pitch = .12) => { const g = G; if (g.player.car) g.exit(); g.player.teleport(x, .2, z, yaw); g.player.cur = g.player.prev = null; g.camYaw = yaw; g.camPitch = pitch; if (h !== undefined) g.sky.hour = h; g.focus.copy(g.player.pos); }; });

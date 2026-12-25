@@ -1,6 +1,6 @@
 // node tests/shot.mjs OUTDIR name "query" [js to run] [wait ms]   -> screenshot + stats from the real game
 import { launch, T } from './browser.mjs'; const [out, name, q, js, wait = 5000] = process.argv.slice(2);
-const b = await launch({ args: ['--window-size=1600,900', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1600, height: 900 } });
+const b = await launch({ draw: true, args: ['--window-size=1600,900', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1600, height: 900 } });
 const p = await b.newPage(); const log = []; p.on('console', m => { const t = m.text(); if (m.type() === 'error' || m.type() === 'warn') log.push(t.slice(0, 700)); }); p.on('pageerror', e => log.push('PAGEERR ' + e.message));
 const t0 = Date.now(); await p.goto((process.env.URL || 'http://localhost:5180/') + '?auto=1&' + q); await p.waitForFunction('window.READY||window.ERR', { timeout: T(50000), polling: 200 }).catch(() => log.push('TIMEOUT')); const tl = Date.now() - t0;
 if (js) console.log('js:', JSON.stringify(await p.evaluate(js).catch(e => 'JSERR ' + e.message))); await new Promise(r => setTimeout(r, +wait));
