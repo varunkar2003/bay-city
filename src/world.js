@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { N, P, RW, HALF, BLOCK, SW, CURB, EDGE, SEA, cleared, roadPos, blockPos, DIRS, rightOf, rng, blockKind, terrainH } from './layout.js';
+import { N, P, RW, HALF, BLOCK, SW, CURB, EDGE, SEA, cleared, roadPos, blockPos, DIRS, rightOf, rng, blockKind, terrainH, openAir } from './layout.js';
 import * as M from './materials.js';
 const { WALL } = M, V3 = THREE.Vector3, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(1, 1, 1), UP = new V3(0, 1, 0);
 const mtx = (x, y, z, yaw = 0, s = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, yaw), new V3(s, s, s));
@@ -70,7 +70,7 @@ export class World {
     const G = {}, bark = new THREE.MeshStandardMaterial({ color: 0x5a4838, roughness: .95 }), lm = M.leafMaterial(A.leaf), pm = M.leafMaterial(A.palm); M.patch(bark, { key: 'bark', uv: true, map: 'diffuseColor.rgb*=.6+.7*vns(vec2(vU.x*9.,vU.y*2.));' });
     const B = { bark: new Batch(bark), leaf: new Batch(lm), palm: new Batch(pm) }; this.batches.push(...Object.values(B));
     A.nature.traverse(o => { if (!o.isMesh) return; const nm = (/_(hi|lo)$/.test(o.parent.name) ? o.parent : o).name.replace(/_(\d+)$/, ''), [, n, l] = nm.match(/^(.*)_(hi|lo)$/), role = o.material.name; const g = norm(o.geometry); g.deleteAttribute('color'); ((G[n] ||= {})[role] ||= [null, null])[l === 'hi' ? 0 : 1] = B[role].geo(g); });
-    const put = (n, x, z, s, yaw, solid = true, y = null) => { const m = mtx(x, y ?? terrainH(x, z) + (Math.max(Math.abs(x), Math.abs(z)) < HALF ? CURB : -.1), z, yaw, s); for (const role in G[n]) { const [hi, lo] = G[n][role]; B[role].add(hi, lo, m, null, 48, n === 'bush' ? 110 : 1e9); } if (solid) this.fixed(this.R.ColliderDesc.cylinder(2, .22 * s).setTranslation(x, m.elements[13] + 2, z)); };
+    const put = (n, x, z, s, yaw, solid = true, y = null) => { if (openAir(x, z)) return; const m = mtx(x, y ?? terrainH(x, z) + (Math.max(Math.abs(x), Math.abs(z)) < HALF ? CURB : -.1), z, yaw, s); for (const role in G[n]) { const [hi, lo] = G[n][role]; B[role].add(hi, lo, m, null, 48, n === 'bush' ? 110 : 1e9); } if (solid) this.fixed(this.R.ColliderDesc.cylinder(2, .22 * s).setTranslation(x, m.elements[13] + 2, z)); };
     const r = rng(77), T = ['tree0', 'tree1', 'tree2'], pick = () => T[Math.floor(r() * 3)];
     this.pits = [];
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const cx = blockPos(i), cz = blockPos(j), k = blockKind(i, j), h = BLOCK / 2, palm = j === N - 1 || i % 3 === 0 && k !== 'park';
@@ -129,7 +129,7 @@ export class World {
   }
   ramps() {
     const mat = M.patch(new THREE.MeshStandardMaterial({ color: 0xb8894a, roughness: .7 }), { key: 'ramp', map: 'diffuseColor.rgb*=.65+.5*vns(vWP.xz*vec2(6.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.08,.05),step(.5,fract((vWP.x+vWP.z)*.35))*.55);' });
-    const ramp = (x, z, yaw, L = 12, H = 3, W = 5) => { const v = [[-W / 2, 0, -L / 2], [W / 2, 0, -L / 2], [-W / 2, 0, L / 2], [W / 2, 0, L / 2], [-W / 2, H, L / 2], [W / 2, H, L / 2]], f = [0, 4, 5, 0, 5, 1, 2, 3, 5, 2, 5, 4, 0, 2, 4, 1, 5, 3], q = []; f.forEach(i => q.push(...v[i])); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(x, CURB, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.scene.add(m); const s = Math.sin(yaw / 2), c = Math.cos(yaw / 2); this.fixed(this.R.ColliderDesc.convexHull(new Float32Array(v.flat())).setTranslation(x, CURB, z).setRotation({ x: 0, y: s, z: 0, w: c })); };
+    const ramp = this.ramp = (x, z, yaw, L = 12, H = 3, W = 5, y = CURB) => { const v = [[-W / 2, 0, -L / 2], [W / 2, 0, -L / 2], [-W / 2, 0, L / 2], [W / 2, 0, L / 2], [-W / 2, H, L / 2], [W / 2, H, L / 2]], f = [0, 4, 5, 0, 5, 1, 2, 3, 5, 2, 5, 4, 0, 2, 4, 1, 5, 3], q = []; f.forEach(i => q.push(...v[i])); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.scene.add(m); const s = Math.sin(yaw / 2), c = Math.cos(yaw / 2); this.fixed(this.R.ColliderDesc.convexHull(new Float32Array(v.flat())).setTranslation(x, y, z).setRotation({ x: 0, y: s, z: 0, w: c })); };
     const [x, z] = [blockPos(5), blockPos(5)]; ramp(x - 22, z - 14, 0); ramp(x - 22, z + 16, Math.PI); ramp(x + 4, z, Math.PI / 2, 16, 4.6, 6); ramp(x + 26, z - 20, 0, 9, 2.2); ramp(blockPos(0), blockPos(1), 0, 14, 3.6); ramp(blockPos(3), EDGE + 13, 0, 13, 3.4, 6); ramp(blockPos(1) - 20, EDGE + 13, 0, 13, 3.4, 6);
   }
   key(x, z) { return Math.floor(x / 16) + ',' + Math.floor(z / 16); }
