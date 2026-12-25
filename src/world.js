@@ -30,6 +30,8 @@ const BT = { // footprint + wall choices
 };
 export class World {
   constructor(scene, R, phys) { this.scene = scene; this.R = R; this.phys = phys; this.buildings = []; this.seats = []; this.knock = new Map(); this.debris = []; this.fountains = []; this.near = []; this.blips = []; this.t = 0; }
+  // height of the solid ground, floor or deck under a point; the hills are coarser than terrainH says
+  floor(x, y, z) { const h = this.phys.castRay(new this.R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 60, true, undefined, undefined, undefined, undefined, c => !c.parent()); return h ? y - h.timeOfImpact : -1e9; }
   fixed(desc) { return this.phys.createCollider(desc.setFriction(.9)); }
   async build(A) { this.ground(); this.blocks(); await this.city(A); this.nature(A); this.props(A); this.ramps(); for (const b of this.batches) b.build(this.scene); }
   ground() {

@@ -47,10 +47,11 @@ Money, clothes, cars, weapons and story progress are saved in your browser. Use 
 | `W` `A` `S` `D` | Walk | Drive |
 | Mouse | Look, hold right to aim, left to punch or shoot | Look around |
 | `F` | Get in | Get out |
-| `Shift` / `Space` | Sprint / jump | Handbrake (`Space`) |
+| `Shift` / `Space` | Sprint / jump | Handbrake (`Space`): tap it while steering to start a slide, keep steering in to hold it |
 | `E` / `G` | Use a marker / go inside | |
 | `1`–`4`, `R`, `C` | Weapon, reload, crouch | |
 | `Q` / `H` | | Radio / horn |
+| `U` | | Hold to put a stuck car back on the road |
 | `M` / `V` | Map / camera | Map / camera |
 | `T` / `B` / `N` | Skip time / rain / mute | Skip time / rain / mute |
 

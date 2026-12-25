@@ -15,7 +15,7 @@ const LIST = [Driving];
 
 export const cleanAddons = (d, o) => { for (const A of LIST) if (A.id) o[A.id] = A.clean(d[A.id]); return o; };
 export class Addons {
-  constructor(G) { this.G = G; this.on_ = {}; this.cur = null; G.stats = { hp: 100, stam: 1, drive: 0 }; this.list = LIST.map(A => G[A.id || A.name.toLowerCase()] = new A(G)); }
+  constructor(G) { this.G = G; this.on_ = {}; this.cur = null; G.stats = { hp: 100, stam: 1, drive: 0 }; this.list = LIST.map(A => { const a = new A(G); if (A.id) G[A.id] = a; return a; }) /* class names are shortened in the built game, so only an id makes a safe name */; }
   // features tell each other what happened: G.addons.on('ate', f), G.addons.emit('ate', { ... })
   on(n, f) { (this.on_[n] ||= []).push(f); }
   emit(n, d = {}) { for (const f of this.on_[n] || []) f(d); }

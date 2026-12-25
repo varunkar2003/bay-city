@@ -3,7 +3,7 @@ import { AIR, PIER, SEA } from './layout.js'; import { lanes } from './nav.js'; 
 export const DUST = [undefined, [.42, .37, .25], [.74, .64, .47], [.55, .46, .33]]; // by surface; paved roads give plain smoke
 const HOLD = 1.2, REST = 8;
 export class Driving {
-  constructor(G) { this.G = G; this.t = 0; this.cool = 0; this.used = false; }
+  constructor(G) { this.G = G; G.driving = this; this.t = 0; this.cool = 0; this.used = false; }
   // hold the key; letting go starts over
   controls(dt) {
     const G = this.G, v = G.player.car, on = v && G.I.k('KeyU'); this.cool = Math.max(0, this.cool - dt); if (!on) { this.t = 0; this.used = false; return ''; } if (this.used) return '';
