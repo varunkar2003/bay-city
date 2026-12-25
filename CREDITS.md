@@ -13,6 +13,8 @@ The code is under the MIT licence. The downloaded assets below keep their own li
 - Helicopter: OpenGameArt, CC0. https://opengameart.org/content/helicopter-sfx
 - Street sound: "Sunday in the city street noise1", Wikimedia Commons, public domain (shortened)
 
+All models and the textures in `public/assets/tex` were repacked by `tools/compress.mjs` (models without loss, textures from JPG to WebP).
+
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Libraries: three.js (MIT), Rapier (Apache 2.0), Vite (MIT).

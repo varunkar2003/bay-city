@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import R from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './assets.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -25,7 +25,7 @@ class Game {
   async load(prog) {
     await R.init(); const r = this.renderer = new THREE.WebGLRenderer({ canvas: $('#c'), powerPreference: 'high-performance', antialias: false, stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; aniso.v = Math.min(qn === 'low' ? 2 : 6, r.capabilities.getMaxAnisotropy());
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(62, 1, .12, 9500); this.phys = new R.World({ x: 0, y: -14, z: 0 }); this.phys.timestep = 1 / 60; this.ev = new R.EventQueue(true);
-    const gl = new GLTFLoader(), A = this.assets = { people: {}, anims: {} }; let n = 0; const cars = ['sedan', 'hatch', 'suv', 'van', 'coupe', 'concept', 'hypercar', 'offroad', 'wedge', 'bike', 'boat'], tot = cars.length + PEDS.length + 9, G = (u, t) => gl.loadAsync('assets/' + u).then(x => { prog(++n / tot, t); return x; });
+    const A = this.assets = { people: {}, anims: {} }; let n = 0; const cars = ['sedan', 'hatch', 'suv', 'van', 'coupe', 'concept', 'hypercar', 'offroad', 'wedge', 'bike', 'boat'], tot = cars.length + PEDS.length + 9, G = (u, t) => loadModel('assets/' + u).then(x => { prog(++n / tot, t); return x; });
     const air = G('city/airport.glb', 'Opening the airport'), [b, na, pr, am, af, pl] = await Promise.all([G('city/buildings.glb', 'Raising the skyline'), G('city/nature.glb', 'Planting trees'), G('city/props.glb', 'Placing street furniture'), G('people/anim_m.glb', 'Teaching people to walk'), G('people/anim_f.glb', 'Teaching people to walk'), G('people/Male_Adult_09.glb', 'Waking you up'), ...cars.map(c => G(`cars/${c}.glb`, 'Parking cars').then(g => prepModel(c, g))), ...[...PEDS, 'Police_Male_01'].map(p => G(`people/${p}.glb`, 'Filling the streets').then(g => A.people[p] = prepChar(g)))]);
     A.airport = await air; A.buildings = b.scene; A.nature = na.scene; A.props = pr.scene; const trim = g => { const has = new Set(); (g === am ? pl : A.people.Female_Adult_01).scene.traverse(o => has.add(o.name)); g.animations.forEach(c => { c.tracks = c.tracks.filter(t => { const [n, k] = t.name.split('.'); return has.has(n) && (k === 'quaternion' || k === 'position' && n.endsWith('Pelvis')); }); }); return g.animations; }; A.anims = { m: trim(am), f: trim(af) }; A.people.Male_Adult_09 = prepChar(pl); A.leaf = tex('leaf_broad.png', true); A.palm = tex('leaf_palm.png', true); prog(.95, 'Building the city'); await new Promise(f => setTimeout(f, 30));
     this.world = new World(this.scene, R, this.phys); await this.world.build(A); this.sky = new SkySystem(this.scene, r, this.q); if (QS.get('h')) this.sky.hour = +QS.get('h'); if (QS.get('rain')) { this.sky.rain = this.sky.rainTarget = 1; U.wet.value = 1; }
