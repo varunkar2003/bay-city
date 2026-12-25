@@ -38,7 +38,9 @@ If it feels slow, pick **Low** graphics in the menu. It was built on a laptop wi
 | ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, clothes shop, gun shop and your safehouse. |
 | ![A speedboat at sea](docs/boat.jpg) **Explore** the beach, pier, highway, airport and open sea. | ![A pavement with shops and a mission marker](docs/street.jpg) **Watch the city** change with the time of day, traffic and people. |
 
-Money, clothes, cars, weapons and story progress are saved in your browser. Use **Settings** in the menu to export them to a file and import them in another browser.
+**Make friends.** Walk up to people and talk. If you get on, you swap numbers, and they will walk, ride, dance and sit on a bench with you.
+
+Money, clothes, cars, weapons, friends and story progress are saved in your browser. Use **Settings** in the menu to export them to a file and import them in another browser.
 
 ## Controls
 
@@ -48,7 +50,8 @@ Money, clothes, cars, weapons and story progress are saved in your browser. Use 
 | Mouse | Look, hold right to aim, left to punch or shoot | Look around |
 | `F` | Get in | Get out |
 | `Shift` / `Space` | Sprint / jump | Handbrake (`Space`) |
-| `E` / `G` | Use a marker / go inside | |
+| `E` / `G` | Use a marker, talk to someone / go inside | |
+| `P` | Phone: friends, taxi, your cars | Phone |
 | `1`–`4`, `R`, `C` | Weapon, reload, crouch | |
 | `Q` / `H` | | Radio / horn |
 | `M` / `V` | Map / camera | Map / camera |

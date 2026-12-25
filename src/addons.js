@@ -10,7 +10,8 @@
 //   blips()                                extra map markers: [{ x, z, c, sq }]
 //   stats(s)                               change the player's limits: s.hp (100), s.stam (how fast sprinting tires, 1), s.drive (0)
 //   shot(cam, dt)                          place the camera and return true to take it over
-const LIST = [];
+import { Friends } from './friends.js';
+const LIST = [Friends]; // keep Friends last: it only offers to talk when nothing before it shows a hint
 
 export const cleanAddons = (d, o) => { for (const A of LIST) if (A.id) o[A.id] = A.clean(d[A.id]); return o; };
 export class Addons {
@@ -25,7 +26,8 @@ export class Addons {
   get frozen() { return !!this.cur?.freeze; }
   // the hint of the feature in charge, or null when nothing is
   modal(dt) { if (!this.cur) return null; const G = this.G, p = G.player; if (G.over || p.down || p.hp <= 0 || G.story.scene) { this.drop(); return null; } return this.cur.modal(dt) || ''; }
-  controls(dt) { let h = ''; for (const a of this.list) { if (this.cur) break; h = a.controls?.(dt) || h; } return h; }
+  // said: the hint of the features asked so far, so a later one can stay out of the way
+  controls(dt) { let h = this.said = ''; for (const a of this.list) { if (this.cur) break; this.said = h = a.controls?.(dt) || h; } return h; }
   frame(dt) { const G = this.G, s = { hp: 100, stam: 1, drive: 0 }; for (const a of this.list) a.stats?.(s); G.stats = s; if (G.player.hp > s.hp) G.player.hp = s.hp; for (const a of this.list) a.frame?.(dt); }
   blips() { return this.list.flatMap(a => a.blips?.() || []); }
   shot(cam, dt) { return this.list.some(a => a.shot?.(cam, dt)); }

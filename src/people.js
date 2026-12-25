@@ -16,7 +16,11 @@ export class Human {
   }
   // blend idle / walk / run / sprint by ground speed, matching foot speed to travel speed
   locomotion(v, dt) { this.v = damp(this.v, v, 10, dt); const s = this.v, A = this.a, W = { idle: clamp(1 - s / .9, 0, 1), walk: s < 1.6 ? clamp(s / .9, 0, 1) : clamp(1 - (s - 1.6) / 1.4, 0, 1), run: A.sprint ? (s < 3 ? clamp((s - 1.6) / 1.4, 0, 1) : clamp(1 - (s - 3.6) / 1.8, 0, 1)) : clamp((s - 1.6) / 1.4, 0, 1), sprint: clamp((s - 3.6) / 1.8, 0, 1), sit: 0 }; const N_ = { walk: 1.4, run: 3.1, sprint: 5.84 }; for (const k in A) { A[k].setEffectiveWeight(W[k] ?? 0); if (N_[k]) A[k].setEffectiveTimeScale(clamp(s / N_[k], .6, 1.7)); } const ph = this.ph = ((this.ph || 0) + dt * (s < 2.2 ? s / 1.45 : s / 2.6)) % 1; if (this.sync) for (const k of ['walk', 'run', 'sprint']) if (A[k]) A[k].time = ph * A[k].getClip().duration; this.mx.update(this.sync ? 1e-5 + (W.idle > 0 ? dt : 0) : dt); }
-  sit() { for (const k in this.a) this.a[k].setEffectiveWeight(k === 'sit' ? 1 : 0); this.mx.update(.016); }
+  // the female animations have no sitting clip, so the hips are lowered and the legs bent here to match the male one
+  sit() {
+    const own = this.a.sit, on = own ? 'sit' : 'idle'; for (const k in this.a) this.a[k].setEffectiveWeight(k === on ? 1 : 0); this.mx.update(.016); if (own) return; this.group.updateMatrixWorld(true); const q = this.group.getWorldQuaternion(new THREE.Quaternion()), b = this.bone('Pelvis'), w = this.model.worldToLocal(b.getWorldPosition(new V3())); w.y = .59; b.position.copy(b.parent.worldToLocal(this.model.localToWorld(w))); b.updateMatrixWorld(true);
+    for (const [S, x] of [['L', 1], ['R', -1]]) { this.point(S + 'Thigh', S + 'Calf', new V3(x * .1, -.24, 1).applyQuaternion(q)); this.point(S + 'Calf', S + 'Foot', new V3(x * .02, -1, .06).applyQuaternion(q)); }
+  }
   bone(n) { return this.bones['Bip01' + n]; }
   // rotate a bone so its child points along a world direction (arms for aiming, punching, steering)
   point(n, child, dir, w = 1) { const b = this.bone(n), c = this.bone(child); if (!b || !c) return; b.updateWorldMatrix(true, true); const p = new V3().setFromMatrixPosition(b.matrixWorld), q = new V3().setFromMatrixPosition(c.matrixWorld).sub(p).normalize(), r = new THREE.Quaternion().setFromUnitVectors(q, dir.clone().normalize()), bw = b.getWorldQuaternion(new THREE.Quaternion()), pw = b.parent.getWorldQuaternion(new THREE.Quaternion()), t = pw.invert().multiply(r.multiply(bw)); b.quaternion.slerp(t, w); b.updateMatrixWorld(true); }
@@ -39,10 +43,10 @@ export class People {
   pt(i, j, s, u, off) { const [nx, nz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][s], d = LOOP + off; return new V3(blockPos(i) + nx * d + nz * u, CURB, blockPos(j) + nz * d - nx * u); }
   scare(x, z, r) { for (const h of this.peds) if (!h.down && Math.hypot(h.pos.x - x, h.pos.z - z) < r) { h.fear = 7 + Math.random() * 5; const p2 = this.pt(h.i, h.j, h.s, h.u + h.dir * 2, h.off); if (!h.cross && Math.hypot(p2.x - x, p2.z - z) < Math.hypot(h.pos.x - x, h.pos.z - z)) h.dir *= -1; } }
   update(dt) {
-    const G = this.G, c = G.focus; this.t -= dt; if (this.t <= 0) { this.t = .25; if (this.peds.reduce((n, h) => n + !h.cop, 0) < G.q.peds) this.spawn(this.boot ? 8 : 26, 85); for (let i = this.peds.length - 1; i >= 0; i--) { const h = this.peds[i], D = Math.hypot(h.pos.x - c.x, h.pos.z - c.z); if (h.gone || D > 110 && !h.foe || h.down && h.tDown > 14 && (D > 30 || h.tDown > 30)) { if (h.act) { if (h.act.k === 'argue' && h.act.v.argue === h) h.act.v.argue = null; G.life.stop(h); } h.remove(); this.peds.splice(i, 1); } } }
+    const G = this.G, c = G.focus; this.t -= dt; if (this.t <= 0) { this.t = .25; if (this.peds.reduce((n, h) => n + !h.cop, 0) < G.q.peds) this.spawn(this.boot ? 8 : 26, 85); for (let i = this.peds.length - 1; i >= 0; i--) { const h = this.peds[i], D = Math.hypot(h.pos.x - c.x, h.pos.z - c.z); if (h.gone || !h.pal && (D > 110 && !h.foe || h.down && h.tDown > 14 && (D > 30 || h.tDown > 30))) { if (h.act) { if (h.act.k === 'argue' && h.act.v.argue === h) h.act.v.argue = null; G.life.stop(h); } h.remove(); this.peds.splice(i, 1); } } }
     for (const h of this.peds) {
       if (h.down) { h.downUpdate(dt); if (h.hp > 0 && h.tDown > 4.5 && h.rb && Math.abs(h.rb.linvel().y) < .5) { h.rise(); h.fear = 12; } continue; }
-      if (h.cop) { G.combat.cop(h, dt); continue; }
+      if (h.cop) { G.combat.cop(h, dt); continue; } if (h.pal) { G.friends.step(h.pal, dt); continue; } // friends who are out with you
       h.fear = Math.max(0, (h.fear || 0) - dt); if (G.life.ped(h, dt)) continue; if (h.idleT > 0 && !h.fear) { h.idleT -= dt; h.locomotion(0, dt); h.place(); continue; }
       let sp = h.fear ? 3.9 : h.walk, tx, tz;
       if (h.cross) { tx = h.cross.x; tz = h.cross.z; const d = Math.hypot(tx - h.pos.x, tz - h.pos.z); const k = h.cross; h.pos.y = damp(h.pos.y, Math.min(d, k.len - d) < 1.6 ? CURB : 0, 12, dt); if (d < .3) { h.i = k.i; h.j = k.j; h.s = k.s; h.u = k.u; h.cross = null; } if (!h.fear) sp = 1.7; }
