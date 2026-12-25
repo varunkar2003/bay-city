@@ -26,7 +26,7 @@ await p.evaluate(() => {
 if (want('ride')) await p.evaluate(() => {
   const g = G, T = g.traffic, pl = g.player;
   step('bike', () => {
-    T.max = 0; tp(57, 60); const v = car('bike', 57, 330, Math.PI); g.enter(v); g.I.d = { KeyW: 1 }; let top = 0, tilt = 1;
+    T.max = 0; for (let i = T.list.length - 1; i >= 0; i--) if (T.list[i].driver === 'npc') { T.list[i].remove(); T.list.splice(i, 1); } /* a clear road: nobody steers round what is ahead */ tp(57, 60); const v = car('bike', 57, 330, Math.PI); g.enter(v); g.I.d = { KeyW: 1 }; let top = 0, tilt = 1;
     run(6, () => { top = Math.max(top, v.speed); tilt = Math.min(tilt, v.phys.upY ?? 1); }); ok('motorbike accelerates and stays up', top > 24 && tilt > .9 && pl.car === v, `${(top * 3.6) | 0} km/h, upright ${tilt.toFixed(2)}`);
     g.I.d = { KeyA: 1 }; let lean = 0; run(.7, () => { lean = Math.min(lean, v.lean); }); ok('leans into a left turn', lean < -.2, lean.toFixed(2)); g.I.d = { KeyS: 1 }; run(3); g.I.d = {}; if (pl.car) g.exit();
     tp(57, 325); const w = car('bike', 57, 330, Math.PI / 2); g.enter(w); g.I.d = { KeyW: 1 }; g.god = false; pl.hp = 100; const t = run(9, () => pl.car !== w); g.I.d = {}; ok('hitting a wall throws you off', pl.car !== w && pl.hp < 100, `after ${t.toFixed(1)}s, hp ${pl.hp | 0}`); g.god = true; run(4);
