@@ -32,7 +32,7 @@ export class World {
     for (const k in by) { const m = new THREE.InstancedMesh(g, M.blockMaterial(k), by[k].length); by[k].forEach(([i, j], n) => m.setMatrixAt(n, mtx(blockPos(i), 0, blockPos(j)))); m.receiveShadow = true; m.computeBoundingSphere(); this.scene.add(m); }
   }
   async city(A) {
-    const mats = { wall: await M.wallMaterial(), trim: M.trimMaterial(), glass: M.glassMaterial(false), shop: M.glassMaterial(true), sign: M.signMaterial(), roof: M.roofMaterial() }, B = this.B = {}; Object.keys(mats).forEach((k, i) => { B[k] = new Batch(mats[k], false); B[k].order = i - 9; }); // fixed order: some far windows lie exactly on their wall
+    const mats = { wall: await M.wallMaterial(), trim: M.trimMaterial(), glass: M.glassMaterial(false), shop: M.glassMaterial(true), sign: M.signMaterial(), roof: M.roofMaterial() }, B = this.B = {}; Object.keys(mats).forEach((k, i) => { B[k] = new Batch(mats[k], false, { tint: k === 'wall' }); B[k].order = i - 9; }); // fixed order: some far windows lie exactly on their wall
     const S = new Batch(shadeMat, true, { only: true }), cast = {}; this.batches = [...Object.values(B), S];
     const G = {}; // building -> role -> [hi, lo]
     A.buildings.traverse(o => { if (!o.isMesh) return; const nm = (o.parent.name.match(/_(hi|lo)$/) ? o.parent : o).name.replace(/_\d+$/, ''), [, n, l] = nm.match(/^(.*)_(hi|lo)$/), role = o.material.name; (G[n] ||= {})[role] ||= [null, null]; const g = norm(o.geometry), h = l === 'hi' ? 0 : 1; G[n][role][h] = B[role === 'wall2' ? 'wall' : role].geo(g); if (['wall', 'wall2', 'trim', 'glass'].includes(role)) (cast[n] ||= [[], []])[h].push(g); });
