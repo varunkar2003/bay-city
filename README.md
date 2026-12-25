@@ -97,6 +97,8 @@ npm test story  # only the tests whose name starts with "story"
 
 On a machine without a graphics card, set `SOFTWARE=1` before `npm test`. Set `CHROME` to a file path to use another Chromium browser.
 
+New models (`.glb`) and textures (`.jpg` in `public/assets/tex`) must go through `node tools/compress.mjs`, which replaces them with much smaller versions the game can load. Run it after exporting from Blender.
+
 To add a story chapter, add an entry to `CHAPTERS` in `src/story.js`. Each one is a list of steps, such as a scene, a place to drive to or a car to take.
 
 ## Credits

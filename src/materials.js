@@ -53,7 +53,7 @@ export function patch(mat, { pars = '', map, rough, normal, emis, end, uniforms 
 
 // ---------- ground: roads with markings, grass, sand ----------
 export function groundMaterial() {
-  const u = { tA: { value: tex('asphalt_02_diff.jpg', true) }, tAn: { value: tex('asphalt_02_nor.jpg') }, tG: { value: tex('leafy_grass_diff.jpg', true) }, tC: { value: tex('clean_asphalt_diff.jpg', true) } };
+  const u = { tA: { value: tex('asphalt_02_diff.webp', true) }, tAn: { value: tex('asphalt_02_nor.webp') }, tG: { value: tex('leafy_grass_diff.webp', true) }, tC: { value: tex('clean_asphalt_diff.webp', true) } };
   return patch(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'ground', uniforms: u,
     pars: `uniform sampler2D tA,tAn,tG,tC; float gCity,gRough,gPud;
     float bandAA(float x,float c,float w){ float a=fwidth(x)*.9+.004; return smoothstep(w+a,w-a,abs(x-c)); }`,
@@ -89,7 +89,7 @@ export function groundMaterial() {
 }
 // ---------- raised blocks: pavement, kerb, alley, park grass ----------
 export function blockMaterial(kind) {
-  const u = { tP: { value: tex('concrete_pavers_diff.jpg', true) }, tPn: { value: tex('concrete_pavers_nor.jpg') }, tI: { value: tex(kind === 'park' ? 'leafy_grass_diff.jpg' : 'concrete_pavement_diff.jpg', true) } };
+  const u = { tP: { value: tex('concrete_pavers_diff.webp', true) }, tPn: { value: tex('concrete_pavers_nor.webp') }, tI: { value: tex(kind === 'park' ? 'leafy_grass_diff.webp' : 'concrete_pavement_diff.webp', true) } };
   return patch(new THREE.MeshStandardMaterial({ roughness: .9 }), { key: 'block' + kind, uniforms: u,
     pars: `uniform sampler2D tP,tPn,tI; float bk,bIn;`,
     map: `vec2 lp=abs(mod(vWP.xz+${HALF.toFixed(1)},${P.toFixed(1)})-${(P / 2).toFixed(1)}); float ed=${((P - RW) / 2).toFixed(1)}-max(lp.x,lp.y); bk=step(.32,ed)*step(.9,vWN.y); bIn=smoothstep(4.95,5.05,ed);
@@ -111,7 +111,7 @@ async function texArray(suffix, size, srgb) {
   const t = new THREE.DataArrayTexture(data, size, size, LAYERS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso.v; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 export async function wallMaterial() {
-  const [d, n, a] = await Promise.all([texArray('_diff.jpg', 1024, true), texArray('_nor.jpg', 512), texArray('_arm.jpg', 512)]);
+  const [d, n, a] = await Promise.all([texArray('_diff.webp', 1024, true), texArray('_nor.webp', 512), texArray('_arm.webp', 512)]);
   return patch(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'wall', uv: true, uniforms: { aD: { value: d }, aN: { value: n }, aR: { value: a } },
     pars: `uniform highp sampler2DArray aD,aN,aR; vec3 wuv;`,
     map: `float ly=floor(vColor.r*.5+.001); vec3 tnt=vec3(vColor.r-ly*2.,vColor.gb); wuv=vec3(vU*.42,ly); vec4 wc=texture(aD,wuv); float gr=vns(vec2(vU.x*.55,vU.y*.10)),g2=vns(vU*.13); wc.rgb*=.80+.28*g2; wc.rgb*=1.-.28*smoothstep(.55,.9,gr); wc.rgb*=.62+.38*smoothstep(0.,2.4,vWP.y); diffuseColor.rgb*=wc.rgb*tnt;`,
@@ -121,7 +121,7 @@ export async function wallMaterial() {
 // ---------- windows: parallax rooms behind reflective glass ----------
 let ROOMS; // 4x4 sheet of rooms rendered in Blender (tools/blender/rooms.py): 8 shops, then 8 homes and offices
 export function glassMaterial(shop) {
-  ROOMS ||= { value: tex('rooms.jpg', true) }; ROOMS.value.wrapS = ROOMS.value.wrapT = THREE.ClampToEdgeWrapping;
+  ROOMS ||= { value: tex('rooms.webp', true) }; ROOMS.value.wrapS = ROOMS.value.wrapT = THREE.ClampToEdgeWrapping;
   return patch(new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: shop ? .03 : .06, metalness: 1, envMapIntensity: shop ? .9 : 1.25 }), { key: 'glass' + shop, uv: true, uniforms: { tRooms: ROOMS },
     pars: `uniform sampler2D tRooms;
       // find where the view ray meets the room's walls, then look that point up as seen from the camera the room was rendered with
