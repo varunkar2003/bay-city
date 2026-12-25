@@ -24,7 +24,7 @@ let HP; export function hwPath() {
 // true where nothing should grow
 export const cleared = (x, z) => { const e = Math.max(Math.abs(x), -z); return e > HW - 15 && e < HW + 15 && z < HALF + 14 || x > HALF && z > HALF - 14 && z < HALF + 14 && x < HW + 14 || x < -HALF && z > HALF - 14 && z < HALF + 14 && x > -HW - 14 || x > AIR.x0 - 12 && z > AIR.z0 - 12 && z < AIR.z1 + 12 || LINKS.some(l => x > Math.min(l[0], l[2]) - 11 && x < Math.max(l[0], l[2]) + 11 && z > Math.min(l[1], l[3]) - 11 && z < Math.max(l[1], l[3]) + 11) || Math.abs(x - PIER.x) < 6 && z > PIER.z0 - 6; };
 // kept free of palms and trees for the gym, the court and the lanes of the stunt jumps
-export const openAir = (x, z) => z > EDGE && z < EDGE + 34 && (x > -106 && x < -26 || x > 196 && x < 330) || z < -HW && z > -HW - 95 && Math.abs(x + 156) < 13 || x > HW && x < AIR.x0 && Math.abs(z + 260) < 13 || Math.abs(x + 312) < 4 && z > -172 && z < -162;
+export const openAir = (x, z) => z > EDGE && z < EDGE + 34 && (x > -106 && x < -26 || x > 196 && x < 330) || z < -HW && z > -HW - 95 && Math.abs(x + 156) < 13 || x > HW && x < AIR.x0 && Math.abs(z + 260) < 13 || Math.abs(x + 312) < 4 && z > -172 && z < -162 || Math.abs(z - 208) < 4 && x > 245 && x < 255;
 export function terrainH(x, z) {
   const south = z - EDGE, d = Math.max(Math.abs(x) - EDGE, -z - EDGE, south);
   if (d < 12) return 0;

@@ -27,7 +27,7 @@ export class Stunts {
 
   frame(dt) {
     const G = this.G, v = G.player.car; this.t += dt; if (!v || v.spec.boat || G.over || v.health <= 0) { if (this.fly) this.land(null); this.lose(); this.on = null; this.dr = this.air = 0; this.pend = null; this.slow(false); return; }
-    const B = v.phys, up = B.grounded > 0; if (this.last !== v) { this.last = v; this.hp = v.health; } const hurt = this.hp - v.health; this.hp = v.health; if (hurt > 5) this.lose(true);
+    const B = v.phys, up = B.grounded > 0; if (this.last !== v) { this.last = v; this.hp = v.health; } const hurt = this.hp - v.health; this.hp = v.health; if (hurt > 12) this.lose(true);
     if (this.fly) return this.flight(v, dt, hurt); const r = this.under(v); if (r && up) { this.on = r; this.onT = this.t; }
     if (this.on && !up && this.t - this.onT < .25) { const w = v.pos; this.fly = { r: this.on, v, x: w.x, z: w.z, y: w.y, t: 0, top: 0, spin: 0, hurt: 0, down: 0, side: 0 }; this.on = null; this.air = 0; this.slow(!G.net.on); G.audio.noise(.8, 500, 'bandpass', .2); return; } if (this.on && this.t - this.onT > .3) this.on = null;
     this.style(v, dt, up, hurt);
@@ -36,7 +36,7 @@ export class Stunts {
 
   // ----- in the air -----
   flight(v, dt, hurt) {
-    const f = this.fly, G = this.G, w = v.phys.body.angvel(), p = v.pos; f.t += dt; f.hurt += Math.max(0, hurt); if (G.net.on || f.v !== v) this.slow(false); if (f.v !== v) return this.land(null);
+    const f = this.fly, G = this.G, w = v.phys.body.angvel(), p = v.pos; f.t += dt; if (!f.dist || f.wait > .5) f.hurt += Math.max(0, hurt); /* the landing itself, not what is driven into later */ if (G.net.on || f.v !== v) this.slow(false); if (f.v !== v) return this.land(null);
     if (!f.dist) { f.top = Math.max(f.top, p.y - f.y); f.spin += Math.hypot(w.x, w.y, w.z) * dt; const touch = v.phys.grounded >= 2 || Math.abs(v.vel.y) < .8 && f.t > .5 && p.y < f.y; f.down = touch ? f.down + dt : 0; if (f.down > .08 && f.t > .2 || f.t > 6) { f.dist = Math.max(.1, Math.hypot(p.x - f.x, p.z - f.z)); f.wait = .8; this.slow(false); } return; }
     if ((f.wait -= dt) <= 0) this.land(v);
   }
@@ -55,7 +55,7 @@ export class Stunts {
   // ----- driving with style -----
   style(v, dt, up, hurt) {
     const B = v.phys, sp = Math.hypot(v.vel.x, v.vel.z), G = this.G; if (this.combo && (this.combo.t -= dt) <= 0) this.cash();
-    const a = B.drift !== undefined ? Math.abs(B.drift) : Math.atan2(Math.abs(B.lateral || 0), Math.abs(v.speed)) * 57.3; if (hurt > 1) this.dr = 0; if (a > 13 && a < 110 && sp > 9 && B.grounded > 1) { this.dr += dt; this.calm = 0; } else if (this.dr && (this.calm += dt) > .35) { if (this.dr > .8) this.award('Drift', Math.min(20, this.dr * 6)); this.dr = 0; }
+    const a = B.drift !== undefined ? Math.abs(B.drift) : Math.atan2(Math.abs(B.lateral || 0), Math.abs(v.speed)) * 57.3; if (hurt > 12) this.dr = 0; /* a hard handbrake turn alone can cost a little */ if (a > 13 && a < 110 && sp > 9 && B.grounded > 1) { this.dr += dt; this.calm = 0; } else if (this.dr && (this.calm += dt) > .35) { if (this.dr > .55) this.award('Drift', Math.min(20, this.dr * 8)); this.dr = 0; }
     if (!up) { if (!this.air) { this.y0 = this.y1 = v.pos.y; this.hp0 = v.health; } this.air += dt; this.y1 = Math.max(this.y1, v.pos.y); } else { if (this.air > .75 && this.air < 6 && B.upY > .6 && this.y1 - v.pos.y > .8 && this.hp0 - v.health < 6) this.award(`Air ${this.air.toFixed(1)} s`, Math.min(20, this.air * 8)); this.air = 0; }
     const q = this.pend; if (q && (q.t -= dt) <= 0) { this.pend = null; if (q.hp - v.health < 1) this.award('Near miss', 5); } if (sp < 13 || this.pend) return; const f = v.fwd;
     for (const o of G.traffic.list) { if (o === v || !o.driver || o.spec.boat || this.t - (o.miss ?? -9) < 6) continue; const dx = o.pos.x - v.pos.x, dz = o.pos.z - v.pos.z; if (dx * dx + dz * dz > 30 || Math.abs(dx * f.x + dz * f.z) > 3 || Math.abs(o.pos.y - v.pos.y) > 1.5) continue; const w = Math.abs(o.fwd.x * f.x + o.fwd.z * f.z), gap = Math.abs(dx * f.z - dz * f.x) - v.spec.half[0] - o.spec.half[0] * w - o.spec.half[2] * Math.sqrt(Math.max(0, 1 - w * w)); if (gap > 1.05 || gap < -.2 || Math.hypot(v.vel.x - o.vel.x, v.vel.z - o.vel.z) < 11) continue; o.miss = this.t; this.pend = { t: .35, hp: v.health }; return; }

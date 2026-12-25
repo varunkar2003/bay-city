@@ -27,7 +27,7 @@ const profile = (L, spec, wet) => { const g = 14 * Math.min(2.6, spec.grip) * .3
 const nearest = (L, x, z, i, back, on) => { let b = i, d = 1e9; for (let k = Math.max(0, i - back); k <= Math.min(L.length - 1, i + on); k++) { const e = (L[k].x - x) ** 2 + (L[k].z - z) ** 2; if (e < d) { d = e; b = k; } } return b; };
 
 export class Racer {
-  constructor(G, line, type, s, lat, pace, paint) { this.G = G; this.L = line.L; this.pace = pace; this.i = Math.round(s / STEP); this.lat = this.want = lat; const p = this.at(this.i, lat); const v = this.v = new Vehicle(G, type, p.x, .05, p.z, Math.atan2(p.fx, p.fz), { driver: 'racer', paint }); v.keep = v.touched = true; G.traffic.list.push(v); this.top = profile(line.L, v.spec, U.wet.value); this.s = s; this.still = this.far = this.rev = this.think = 0; this.mark = s; }
+  constructor(G, line, type, s, lat, pace, paint) { this.G = G; this.L = line.L; this.pace = pace; this.i = Math.round(s / STEP); this.lat = this.want = lat; const p = this.at(this.i, lat); const v = this.v = new Vehicle(G, type, p.x, .05, p.z, Math.atan2(p.fx, p.fz), { driver: 'racer', paint }); v.keep = v.touched = v.loan = true; G.traffic.list.push(v); this.top = profile(line.L, v.spec, U.wet.value); this.s = s; this.still = this.far = this.rev = this.think = 0; this.mark = s; }
   at(i, lat) { const q = this.L[clamp(i, 0, this.L.length - 1)]; return { x: q.x - q.fz * lat, z: q.z + q.fx * lat, fx: q.fx, fz: q.fz }; }
   // gap: metres ahead of the player; go is false on the grid
   drive(dt, gap, go = true) {
@@ -54,11 +54,11 @@ export function place(v, x, z, yaw, sp = 0, y = 0) { const b = v.phys.body, O = 
 
 const race = (id, name, c, x, z, fee, prize, cars, loan, info, when) => ({ pay: prize[0], fee, prize, cars, loan, when, marker: { id, name, c, x, z, info: `${info} Entry ${money(fee)}, first prize ${money(prize[0])}.` },
   begin(M, c) {
-    const G = M.G, p = G.player, no = t => { M.cur = null; M.cool = 2; document.querySelector('#big').className = ''; G.hud.msg(t, 3, 'warn'); }; if (when && !when(G.sky.hour)) return no('This one runs at night. Come back between 8 pm and 5 am'); if (G.wanted > 0) return no('Lose the police first'); if (G.money < fee) return no(`You need ${money(fee)} to enter`); G.pay(-fee); G.races.sweep(true);
+    const G = M.G, p = G.player, no = t => { M.cur = null; M.cool = 2; document.querySelector('#big').className = ''; G.hud.msg(t, 3, 'warn'); }; if (G.over || p.down) return no('Get back on your feet first'); if (when && !when(G.sky.hour)) return no('This one runs at night. Come back between 8 pm and 5 am'); if (G.wanted > 0) return no('Lose the police first'); if (G.money < fee) return no(`You need ${money(fee)} to enter`); G.pay(-fee); G.races.sweep(true);
     const line = course(id), T = G.traffic, B = line.L; Object.assign(c, { wait: true, line, t0: 0, count: 4.4, i: 0, s: 0, away: 0, racers: [], max: T.max }); T.max = Math.min(T.max, 6); if (p.car?.spec.boat) G.exit();
     // five places on the grid; the player starts fourth. Move up if another player's car is in the way
     const slot = (k, o) => { const i = Math.round((o + 30 - k * 6.6) / STEP), q = B[clamp(i, 0, B.length - 1)], l = k % 2 ? 1.9 : -2; return { s: i * STEP, l, x: q.x - q.fz * l, z: q.z + q.fx * l, yaw: Math.atan2(q.fx, q.fz) }; }; const o = [0, 12, 24, 36].find(o => [0, 1, 2, 3, 4].every(k => { const a = slot(k, o); return !T.list.some(v => v.driver === 'net' && near(v.pos, a, 6)); })) ?? 0;
-    const S = [0, 1, 2, 3, 4].map(k => slot(k, o)); for (const a of S) T.clear(a.x, a.z, 6.5); const a = S[3]; let v = p.car; if (v) place(v, a.x, a.z, a.yaw); else { v = new Vehicle(G, loan, a.x, .05, a.z, a.yaw, { paint: 0xe07a08 }); v.touched = v.keep = true; T.list.push(v); c.loan = v; G.enter(v); } c.car = v; c.grid = a; v.health = Math.max(v.health, 60); G.camYaw = a.yaw; G.camPitch = .15; G.focus.copy(v.pos);
+    const S = [0, 1, 2, 3, 4].map(k => slot(k, o)); for (const a of S) T.clear(a.x, a.z, 6.5); const a = S[3]; let v = p.car; if (v) place(v, a.x, a.z, a.yaw); else { v = new Vehicle(G, loan, a.x, .05, a.z, a.yaw, { paint: 0xe07a08 }); v.touched = v.keep = v.loan = true; /* the shops will not buy or store it */ T.list.push(v); c.loan = v; G.enter(v); } c.car = v; c.grid = a; v.health = Math.max(v.health, 60); G.camYaw = a.yaw; G.camPitch = .15; G.focus.copy(v.pos);
     const PAINT = [0x0b3f8f, 0xd6b20a, 0x0e6b4b, 0xdedede]; [0, 1, 2, 4].forEach((k, n) => c.racers.push(new Racer(G, line, cars[n], S[k].s, S[k].l, [1.0, .965, .93, .985][n], PAINT[n]))); c.i = Math.round(a.s / STEP); c.s = a.s; M.target(line.cps[0], 9);
   },
   step(M, c, dt) {
@@ -85,6 +85,6 @@ export class Races {
   constructor(G) { this.G = G; this.old = []; }
   // after a race the others drive on and are taken away once nobody is looking
   leave(L) { for (const r of L) { r.pace = .5; this.old.push({ r, t: 9 }); } }
-  sweep(all) { const G = this.G, T = G.traffic.list; for (let k = this.old.length - 1; k >= 0; k--) { const { r, t } = this.old[k], v = r.v; if (v.dead || r.out) { v.keep = false; this.old.splice(k, 1); continue; } if (!all && t > 0 && (t > 6 || !G.hidden(v.pos.x, v.pos.z))) continue; const i = T.indexOf(v); if (i >= 0) T.splice(i, 1); v.remove(); this.old.splice(k, 1); } }
+  sweep(all) { const G = this.G, T = G.traffic.list; for (let k = this.old.length - 1; k >= 0; k--) { const { r, t } = this.old[k], v = r.v; if (v.dead || r.out) { v.keep = false; this.old.splice(k, 1); continue; } if (!all && t > -80 && (t > 6 || !G.hidden(v.pos.x, v.pos.z) && near(v.pos, G.player.pos, 120))) continue; const i = T.indexOf(v); if (i >= 0) T.splice(i, 1); v.remove(); this.old.splice(k, 1); } }
   frame(dt) { if (!this.old.length) return; for (const o of this.old) { o.t -= dt; o.r.drive(dt, 0); } this.sweep(false); }
 }
