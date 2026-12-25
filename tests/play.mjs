@@ -44,13 +44,15 @@ const r = await p.evaluate(part => {
       tp(57, 45, Math.PI); const npc = T.list.filter(v => v.driver === 'npc' && !v.siren).sort((a, c) => a.pos.distanceTo(pl.pos) - c.pos.distanceTo(pl.pos))[0];
       pl.teleport(npc.pos.x + npc.fwd.z * 1.7, .2, npc.pos.z - npc.fwd.x * 1.7, 0); run(.05); key('KeyF'); run(.1); ok('steal occupied car', pl.car && pl.car.touched, `${pl.car?.name}, wanted ${g.wanted.toFixed(2)}`);
     });
+    // the stolen car may be a slow van, or a motorbike that throws its rider: crashes are tested in your own car, on a clear road
+    const own = () => { if (pl.car !== g.gift) { if (pl.car) g.exit(); run(.2); g.enter(g.gift); } for (let i = T.list.length - 1; i >= 0; i--) if (T.list[i].driver === 'npc') { T.list[i].remove(); T.list.splice(i, 1); } };
     step('hit pedestrian', () => {
-      if (!pl.car) g.enter(g.gift); put(pl.car, 57, 45, Math.PI); const h = g.people.peds.find(q => !q.down);
+      own(); put(pl.car, 57, 45, Math.PI); const h = g.people.peds.find(q => !q.down);
       h.pos.set(57, 0, 33); h.cross = { x: 57, z: 30, i: h.i, j: h.j, s: h.s, u: 0, len: 9 }; h.fear = 0; h.walk = .01; hold('KeyW', 1); const w = g.wanted; run(2.5); hold('KeyW', 0);
       ok('ped knocked down + wanted rises', (h.down || h.dead) && g.wanted > w, `wanted ${w.toFixed(1)} -> ${g.wanted.toFixed(1)}`);
     });
     step('props', () => {
-      const k = [...g.world.knock.values()].flat().find(q => q.kind === 'hydrant'), d0 = g.world.debris.length; put(pl.car, k.x, k.z + 9, Math.PI); hold('KeyW', 1); run(1.6); hold('KeyW', 0);
+      own(); const k = [...g.world.knock.values()].flat().find(q => q.kind === 'hydrant'), d0 = g.world.debris.length; put(pl.car, k.x, k.z + 9, Math.PI); hold('KeyW', 1); run(1.6); hold('KeyW', 0);
       ok('hydrant smashed', g.world.debris.length > d0 && g.world.fountains.some(f => f.big));
     });
   } else {
