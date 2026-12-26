@@ -16,7 +16,7 @@ export class Life {
     if (!h.over) { const own = h.rb, free = (q, r) => !G.phys.castRay(new G.R.Ray({ x: h.pos.x, y: h.pos.y + .55, z: h.pos.z }, { x: Math.sin(q), y: 0, z: Math.cos(q) }), Math.min(r, d), false, undefined, undefined, G.player.col, own); h.turnT = (h.turnT || 0) - dt; if (h.turnT <= 0) { h.turnT = .12; if (h.keep <= 0) h.sideW = 0; const S = h.sideW ? [h.sideW] : [1, -1]; let best = null; if (!h.sideW && free(y, 1.6)) best = 0; else for (const o of [.5, .9, 1.3, 1.7, 2.2]) { for (const s of S) if (free(y + o * s, 1.7)) { best = o * s; break; } if (best !== null) break; } if (best) { h.sideW = Math.sign(best); if (h.keep <= 0) h.keep = 1.6; } h.way = best; } if (h.way === null) go = 0; else a = y + (h.way || 0); }
     // still not getting nearer: climb over it
     h.gT = (h.gT || 0) + dt; if (h.best === undefined || Math.hypot(x - (h.gx ?? x), z - (h.gz ?? z)) > 3 || d < h.best - .4) { h.best = d; h.gT = 0; h.gx = x; h.gz = z; } else if (h.gT > 4) { h.over = 1.4; h.gT = 0; h.best = undefined; h.keep = 0; }
-    h.pos.x += Math.sin(a) * go * dt; h.pos.z += Math.cos(a) * go * dt; h.pos.y = damp(h.pos.y, this.ground(h.pos.x, h.pos.z), 14, dt); turn(h, a, dt * 9); h.locomotion(go, dt); h.place(); return d;
+    h.pos.x += Math.sin(a) * go * dt; h.pos.z += Math.cos(a) * go * dt; h.pos.y = damp(h.pos.y, h.y0 ?? this.ground(h.pos.x, h.pos.z), 14, dt); turn(h, a, dt * 9); h.locomotion(go, dt); h.place(); return d;
   }
   ground(x, z) { const m = v => { const r = ((v + HALF) % P + P) % P; return Math.min(r, P - r); }; return Math.max(Math.abs(x), Math.abs(z)) < HALF && m(x) > 9 && m(z) > 9 ? CURB : terrainH(x, z); }
   // put someone back on their usual lap of the block

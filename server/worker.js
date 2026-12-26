@@ -53,6 +53,7 @@ export class Room extends DurableObject {
     else if (m.t === 'skin') { me.skin = text(m.skin, 32); ws.serializeAttachment(me); this.cast({ t: 'skin', i: me.id, skin: me.skin }, ws); }
     else if (m.t === 'shot') this.cast({ t: 'shot', i: me.id }, ws);
     else if (m.t === 'sky') this.cast({ t: 'sky', h: num(m.h, 0, 24), r: m.r ? 1 : 0 }, ws);
+    else if (m.t === 'heist') { const h = text(m.h, 16), k = text(m.k, 8); if (h && k) this.cast({ t: 'heist', i: me.id, k, h, n: num(m.n, 0, 50), c: num(m.c, 0, 1e7), a: num(m.a, 0, 1e6) }, ws); }
     else if (m.t === 'chat') { const x = text(m.x, 120); if (x) this.cast({ t: 'chat', i: me.id, x }); }
     else if (m.t === 'hit' || m.t === 'died') {
       const to = num(m.to, 1, MAX_PLAYERS), w = this.peers().find(q => this.info(q)?.id === to);
