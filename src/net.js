@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Human, PEDS } from './people.js';
 import { Vehicle, MODELS } from './vehicles.js';
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
-const RATE = 1 / 12, DELAY = 150, TYPES = ['sedan', 'hatch', 'suv', 'van', 'coupe', 'concept', 'hypercar', 'offroad', 'wedge', 'police', 'taxi', 'bike', 'boat'], COLORS = ['#ffb347', '#6fd3ff', '#ff8fb1', '#9be564', '#c9a2ff', '#ffe066', '#7ef0cf', '#ff8a70'];
+const RATE = 1 / 12, DELAY = 150, TYPES = ['sedan', 'hatch', 'suv', 'van', 'coupe', 'concept', 'hypercar', 'offroad', 'wedge', 'police', 'taxi', 'bike', 'boat', 'heli', 'plane', 'cargo'], COLORS = ['#ffb347', '#6fd3ff', '#ff8fb1', '#9be564', '#c9a2ff', '#ffe066', '#7ef0cf', '#ff8a70'];
 export const SKINS = ['Male_Adult_09', ...PEDS];
 const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
@@ -47,6 +47,7 @@ export class Net {
     else if (m.t === 'shot') { p.shootT = .16; const near = p.pos.distanceTo(G.focus); if (near < 160) G.audio.shot(clamp(1 - near / 160, .05, 1)); if (p.gun) { const g = p.gun.position; G.puff(g.x, g.y + .05, g.z, { c: [9, 6, 2], a: 1, s: .28, gr: 1, life: .06, sp: 0, vy: 0, g: .01 }); } }
     else if (m.t === 'hit') { if (this.safe > 0 || G.over) return; const q = G.player; if (q.car) { q.car.health = Math.max(0, q.car.health - m.d * .35); q.hurt(m.d * .3); } else { q.hurt(m.d); if (m.k && !q.down && q.hp > 0) q.knock({ x: m.x, y: 1.2, z: m.z }); } if (q.hp <= 0) { this.send({ t: 'died', to: m.i }); this.line(p.name + ' took you out', ''); } }
     else if (m.t === 'died') { this.line('You took out ' + p.name, ''); G.pay(100); }
+    else if (m.t === 'heist') G.heists.got(p, m);
   }
   hit(p, d, k, x = 0, z = 0) { this.send({ t: 'hit', to: p.id, d, k, x: r2(x), z: r2(z) }); }
   shot() { if (this.on) this.send({ t: 'shot' }); }
@@ -95,7 +96,7 @@ export class Net {
     for (const p of this.peers.values()) {
       if (!p.S) continue; if (!p.h) this.build(p); const h = p.h, d = p.pos.distanceTo(G.cam.position), show = d < 260; h.group.visible = show; p.gun.visible = false; p.shootT = Math.max(0, p.shootT - dt);
       p.tag.visible = d < 120; const s = clamp(d * .055, .55, 3.2); p.tag.scale.set(s * 2.6, s * .49, 1); p.tag.position.set(p.pos.x, p.pos.y + (p.car ? 1.7 : 2.05) + s * .2, p.pos.z); if (!show) continue;
-      if (p.car) { h.seat(p.car); continue; }
+      if (p.car) { h.seat(p.car); h.group.visible = !p.car.spec.air; continue; }
       h.pos.copy(p.pos); h.yaw = p.yaw; h.group.rotation.set(p.downed ? -Math.PI / 2 : 0, p.yaw, 0, 'YXZ'); h.group.position.copy(p.pos); if (p.downed) h.group.position.y += .2; h.locomotion(p.downed ? 0 : p.v, dt); if (d > 70) continue; h.group.updateMatrixWorld(true);
       const W = (x, y, z) => new V3(x, y, z).applyQuaternion(h.group.quaternion), aim = p.fl & 2;
       if (aim && !p.downed) { const c = Math.cos(p.pitch), D = W(0, -Math.sin(p.pitch) + .03 + p.shootT * .5, c); h.pose(D, 1, p.gun); p.gun.visible = true; }

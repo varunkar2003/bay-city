@@ -13,6 +13,10 @@ export const SPECS = {
   wedge:    { name: 'Testa 84',     half: [.95, .40, 2.15], h: 1.21, w: W(.81, 1.26, -1.48, .35, .365), mass: 1300, power: 11000, top: 68, grip: 2.6, value: 7000, hero: 1 },
   bike:     { name: 'Kestrel 600',  half: [.30, .42, 1.05], h: 1.15, w: W(.30, .70, -.70, .32), mass: 320, power: 3300, top: 66, grip: 2.3, value: 1100, bike: 1 },
   boat:     { name: 'Wavecutter',   half: [1.12, .42, 3.1], h: 1.45, w: W(1, 1, -1, 0, 1), mass: 1300, power: 15000, top: 31, grip: 2, value: 3000, boat: 1 },
+  // aircraft: w.rad is the height of the fuselage centre above the ground when parked; gear are contact points (x, z, radius)
+  heli:     { name: 'Hornet H5',    half: [.85, .95, 3.0], h: 3.2, w: W(1, 1, -1, 1.25), mass: 1600, power: 1, top: 72, grip: 2, value: 95000, air: 1, heli: 1, gear: [[1.05, 1.5, .1], [-1.05, 1.5, .1], [1.05, -1.4, .1], [-1.05, -1.4, .1]], cam: 2.1, seat: [.38, -1.0, 1.15], cockpit: [.38, .35, 1.4] },
+  plane:    { name: 'Petrel 210',   half: [.65, .8, 4.0], h: 2.7, w: W(1, 1, -1, 1.25), mass: 1150, power: 7800, top: 78, grip: 2, value: 70000, air: 1, plane: 1, vLift: 31, vStall: 22, gear: [[0, 2.2, .22], [1.25, -.35, .26], [-1.25, -.35, .26]], cam: 2.3, seat: [.3, -.85, .85], cockpit: [.3, .4, 1.0] },
+  cargo:    { name: 'Albatross C4', half: [1.35, 1.4, 7.4], h: 4.6, w: W(1, 1, -1, 2.05), mass: 6200, power: 36000, top: 70, grip: 2, value: 160000, air: 1, plane: 1, vLift: 37, vStall: 27, gear: [[0, 5.0, .3], [1.6, -.6, .4], [-1.6, -.6, .4]], cam: 3.6, seat: [.5, -1.25, 5.3], cockpit: [.5, .85, 5.6] },
 };
 const SEA_Y = -1.6;
 // Floats on six points; the propeller only pushes while the stern is in the water.
@@ -23,6 +27,59 @@ export class BoatBody {
     for (const o of [[.9, -.35, 2.2], [-.9, -.35, 2.2], [1, -.35, 0], [-1, -.35, 0], [1, -.35, -2.6], [-1, -.35, -2.6]]) { const r = X(o), x = p.x + r[0], z = p.z + r[2], wave = SEA_Y + Math.sin(x * .16 + this.t * 1.1) * .10 + Math.sin(z * .21 + this.t * .8) * .09, d = wave - p.y - r[1]; if (d <= 0) continue; wet++; const vy = l.y + w.z * r[0] - w.x * r[2]; b.addForceAtPoint({ x: 0, y: m * 14 / 6 * Math.min(2.4, d / .35) - vy * m * .55, z: 0 }, { x, y: p.y + r[1], z }, true); }
     const k = this.wet = wet / 6, h = Math.hypot(f[0], f[2]) || 1, a = Math.abs(sp); if (k) { const F = throttle > 0 ? throttle * s.power * boost * Math.max(0, 1 - (a / s.top) ** 2) : throttle * s.power * .35 * (sp > -5 ? 1 : 0); b.addForce({ x: f[0] / h * F * k - f[0] * sp * m * .16 * k - f[2] * this.lateral * m * 1.5 * k, y: 0, z: f[2] / h * F * k - f[2] * sp * m * .16 * k + f[0] * this.lateral * m * 1.5 * k }, true); b.addTorque({ x: f[2] / h * -Math.min(1, a / 14) * m * 1.9 * Math.max(0, throttle), y: (this.steer * Math.min(1.25, .35 + a / 9) * Math.sign(sp + (throttle >= 0 ? .5 : -.5)) * 5.2 - w.y * 3.4) * m * k, z: f[0] / h * Math.min(1, a / 14) * m * 1.9 * Math.max(0, throttle) }, true); const roll = -this.steer * Math.min(1, a / 14) * m * 2.2; b.addTorque({ x: f[0] * roll, y: 0, z: f[2] * roll }, true); }
     this.throttle = throttle; this.braking = false; this.slip = 0; this.flipped = this.upY < .2 ? this.flipped + dt : 0;
+  }
+  remove() { this.world.removeRigidBody(this.body); }
+}
+// Helicopters and planes. Forces are worked out in the aircraft's own frame (+Z nose, +Y up, +X left wing).
+// The helicopter holds its height unless told to climb or sink and tilts to move, like a real one with stability assist.
+// Planes need airspeed for lift, stall when slow, turn by banking, and roll on their wheels on the ground.
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), GRAV = 14;
+export class AirBody {
+  constructor(R, world, type, x, y, z, yaw) {
+    const s = this.spec = SPECS[type], [hx, hy, hz] = s.half; this.R = R; this.world = world; this.type = type;
+    this.body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + s.w.rad + .02, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setLinearDamping(.02).setAngularDamping(1.2).setCanSleep(false).setCcdEnabled(true));
+    this.lower = world.createCollider(R.ColliderDesc.roundCuboid(hx - .15, hy - .15, hz - .15, .15).setMass(0).setFriction(.4).setRestitution(.05).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(s.mass * 14), this.body);
+    if (s.plane) { const span = type === 'cargo' ? 10 : 5.5, ch = type === 'cargo' ? 1.5 : .8; world.createCollider(R.ColliderDesc.cuboid(span, .1, ch).setTranslation(0, hy * .85, type === 'cargo' ? 1.2 : .5).setMass(0).setFriction(.3), this.body); }
+    // wheels and skids: low friction balls for planes so they roll, grippy pads for the helicopter
+    for (const [gx, gz, r] of s.gear) world.createCollider(R.ColliderDesc.ball(r).setTranslation(gx, -s.w.rad + r, gz).setMass(0).setFriction(s.heli ? .9 : 0).setFrictionCombineRule(s.heli ? R.CoefficientCombineRule.Average : R.CoefficientCombineRule.Min).setRestitution(0), this.body);
+    const m = s.mass; this.body.setAdditionalMassProperties(m, { x: 0, y: -.15, z: s.plane ? .2 : 0 }, { x: m * (hz * hz + hy * hy) * .3, y: m * (hz * hz + hx * hx) * .3, z: m * (hx * hx + hy * hy) * .6 + (s.plane ? m * 4 : 0) }, { x: 0, y: 0, z: 0, w: 1 }, true);
+    Object.assign(this, { steer: 0, speed: 0, throttle: 0, slip: 0, flipped: 0, grounded: 4, rpm: 0, thr: 0, alt: 0, stall: 0, braking: false, dmg: 0 });
+  }
+  // q * v and q⁻¹ * v
+  rot(q, v, inv) { const x = inv ? -q.x : q.x, y = inv ? -q.y : q.y, z = inv ? -q.z : q.z, w = q.w, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; }
+  update(dt, throttle, steer, hand, boost = 1, c = {}) {
+    const s = this.spec, b = this.body, m = s.mass, q = b.rotation(), l = b.linvel(), p = b.translation(), on = !!c.on, up = on ? c.u || 0 : 0;
+    const f = this.rot(q, [0, 0, 1]), u = this.rot(q, [0, 1, 0]), r = this.rot(q, [1, 0, 0]); this.fwd = { x: f[0], y: f[1], z: f[2] }; this.upY = u[1];
+    const vf = l.x * f[0] + l.y * f[1] + l.z * f[2], vu = l.x * u[0] + l.y * u[1] + l.z * u[2], vr = l.x * r[0] + l.y * r[1] + l.z * r[2], V = Math.hypot(l.x, l.y, l.z); this.speed = vf; this.lateral = vr; this.steer += (steer - this.steer) * Math.min(1, dt * 4);
+    // height above whatever is below, and whether the wheels are down
+    const hit = this.world.castRay(new this.R.Ray({ x: p.x, y: p.y, z: p.z }, { x: 0, y: -1, z: 0 }), 400, true, undefined, undefined, undefined, b); this.alt = hit ? Math.max(0, hit.timeOfImpact - s.w.rad) : Math.max(0, p.y - s.w.rad + 1.6); const gnd = this.alt < .35 && u[1] > .7; this.grounded = gnd ? 4 : 0;
+    const pitch = Math.asin(clamp(f[1], -1, 1)), roll = Math.asin(clamp(r[1], -1, 1)), F = [0, 0, 0], add = (d, k) => { F[0] += d[0] * k; F[1] += d[1] * k; F[2] += d[2] * k; };
+    const wl = this.rot(q, (({ x, y, z }) => [x, y, z])(b.angvel()), true); let tw = [wl[0], wl[1], wl[2]], gain = 0; // wanted spin, local
+    b.resetForces(true); b.resetTorques(true);
+    if (s.heli) {
+      this.rpm = clamp(this.rpm + (on ? dt / 4 : -dt / 7), 0, 1); const k = this.rpm * this.rpm; this.throttle = up;
+      // lift along the mast: enough to hover plus or minus the collective, with height hold when the stick is centred
+      const hold = gnd && up <= 0 ? 0 : (m * GRAV / Math.max(.65, u[1])) * (1 + up * .55) - l.y * m * (up ? .3 : 1.8); add(u, Math.max(0, hold) * k);
+      const vh = Math.hypot(l.x, l.z); add([l.x, 0, l.z], -m * (.0012 * vh + .03) * k); add(r, -vr * m * .25 * k);
+      if (on && this.rpm > .5) { const a = gnd ? 0 : 1, tp = -throttle * .45 * a, tr = -steer * .26 * Math.min(1, vh / 12) * a; tw = [-(tp - pitch) * 3.2, steer * 1.35 * (gnd ? .4 : 1), (tr - roll) * 3.2]; gain = 6; }
+      else if (gnd) { tw = [wl[0] * .5, wl[1] * .2, wl[2] * .5]; gain = 2; }
+      // rotor strike: a tipped-over helicopter tears itself apart
+      if (this.rpm > .4 && u[1] < .35 && hit && hit.timeOfImpact < 3) this.dmg = (this.dmg || 0) + dt * 60;
+    } else {
+      this.rpm = clamp(this.rpm + (on ? dt / 1.5 : -dt / 3), 0, 1); if (on) this.thr = clamp(this.thr + throttle * dt * .45, 0, 1); else this.thr = 0; this.throttle = this.thr;
+      const T = this.thr * this.rpm * s.power * boost * Math.max(0, 1 - (Math.max(0, vf) / s.top) ** 2); add(f, T);
+      // lift from airspeed and angle of attack, with a soft stall below the stall speed
+      const aoa = Math.atan2(-vu, Math.max(1, vf)), st = clamp((vf - s.vStall * .75) / (s.vStall * .25), 0, 1); this.stall = !gnd && vf < s.vStall ? 1 - st : 0;
+      const L = m * GRAV * (vf / s.vLift) ** 2 * clamp(1 + aoa * 5, 0, 2.2) * (.25 + .75 * st) * (gnd ? 1 : 1 + (1 / Math.max(.55, u[1]) - 1) * .85); add(u, Math.min(L, m * GRAV * 3));
+      add([l.x, l.y, l.z], -m * .00035 * V); add(r, -vr * m * (gnd ? 7 : 1.2)); add(u, -vu * m * .35 * Math.min(1, vf / 15));
+      this.braking = gnd && (hand || (on && throttle < 0 && this.thr < .02)); if (this.braking && Math.abs(vf) > .1) add(f, -Math.sign(vf) * m * 5);
+      const auth = clamp(vf / s.vLift, 0, 1.3), ail = clamp((vf - 8) / 22, 0, 1);
+      if (gnd) { tw = [vf > s.vLift * .75 ? -up * .45 * auth : wl[0], on ? steer * clamp(Math.abs(vf) / 4, 0, 1) * (Math.abs(vf) < 25 ? .6 : .2) * Math.sign(vf || 1) : 0, wl[2]]; gain = 5; }
+      else { const om = clamp(GRAV * Math.tan(clamp(-roll, -1.2, 1.2)) / Math.max(15, vf), -1.2, 1.2) * Math.min(1, auth); /* coordinated turn: the turn shows up as pitch and yaw in the banked frame */ tw = [-up * .5 * Math.min(1, auth) + clamp(aoa, -.3, .3) * 1.2 * auth + (this.stall ? .35 : 0) - Math.abs(om * Math.sin(roll)), om * Math.cos(roll) + steer * .1, (-steer * .8 - roll) * 2.2 * Math.max(.3, ail)]; gain = 4 * Math.max(.25, ail); }
+    }
+    b.addForce({ x: F[0], y: F[1], z: F[2] }, true);
+    if (gain) { const k = Math.min(1, dt * gain), n = [wl[0] + (tw[0] - wl[0]) * k, wl[1] + (tw[1] - wl[1]) * k, wl[2] + (tw[2] - wl[2]) * k], w = this.rot(q, n); b.setAngvel({ x: w[0], y: w[1], z: w[2] }, true); }
+    this.flipped = u[1] < .2 && this.alt < 3 ? this.flipped + dt : 0; this.slip = 0;
   }
   remove() { this.world.removeRigidBody(this.body); }
 }
