@@ -7,7 +7,7 @@ export class Driving {
   // hold the key; letting go starts over
   controls(dt) {
     const G = this.G, v = G.player.car, on = v && G.I.k('KeyU'); this.cool = Math.max(0, this.cool - dt); if (!on) { this.t = 0; this.used = false; return ''; } if (this.used) return '';
-    const no = v.health <= 0 ? 'This car is finished' : G.wanted > 0 ? 'Not while the police are after you' : this.cool > 0 ? `You can do that again in ${Math.ceil(this.cool)} seconds` : '';
+    const no = v.spec.air ? 'That only works for cars and boats. Press <k>F</k> to climb out' : v.health <= 0 ? 'This car is finished' : G.wanted > 0 ? 'Not while the police are after you' : this.cool > 0 ? `You can do that again in ${Math.ceil(this.cool)} seconds` : '';
     if (no) { this.used = true; G.audio.blip(220); G.hud.msg(no, 1.8, 'warn'); return ''; }
     this.t += dt; if (this.t < HOLD) { const n = Math.min(5, Math.floor(this.t / HOLD * 6)); G.hud.msg(`${v.spec.boat ? this.G.missions.cur ? 'Back to open water' : 'Back to the dock' : 'Back to the road'} ${'▪'.repeat(n)}${'▫'.repeat(5 - n)}`, .3); return ''; }
     this.used = true; this.t = 0; if (this.free(v)) { this.cool = REST; G.audio.blip(700); G.hud.msg(v.spec.boat ? G.missions.cur ? 'Back in open water' : 'Back at the dock' : 'Back on the road', 1.8); } else { G.audio.blip(220); G.hud.msg(v.spec.boat ? 'No open water near here' : 'No free road near here', 2, 'warn'); } return '';
