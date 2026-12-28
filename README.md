@@ -35,7 +35,7 @@ If it feels slow, pick **Low** graphics in the menu. It was built on a laptop wi
 | | |
 |---|---|
 | ![A red sports car on a city street](docs/drive.jpg) **Drive** cars, motorbikes and boats that dent, smoke and explode. | ![Driving away from the police](docs/chase.jpg) **Get chased** by patrol cars, officers on foot, roadblocks and a helicopter. |
-| ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, clothes shop, gun shop and your safehouse. |
+| ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, diner, corner stores, clothes shop, gun shop and your safehouse. |
 | ![A speedboat at sea](docs/boat.jpg) **Explore** the beach, pier, highway, airport and open sea. | ![A pavement with shops and a mission marker](docs/street.jpg) **Watch the city** change with the time of day, traffic and people. |
 
 **Fly** a helicopter, a light plane or a twin-engine cargo plane from the airport or the city helipad. **Pull off heists** with friends: rob the Bayline Savings vault, take down an armoured truck, or steal a cargo plane full of gold. **Buy** homes (each one is somewhere to wake up and adds garage space), cars from Harbour Motors and aircraft from Bay Aviation at the airport.
@@ -53,6 +53,7 @@ Money, clothes, cars, homes, weapons and story progress are saved in your browse
 | `E` / `G` | Use a marker / go inside | |
 | `1`–`4`, `R`, `C` | Weapon, reload, crouch | |
 | `Q` / `H` | | Radio / horn |
+| `Z` | Eat a snack you carry | Eat a snack you carry |
 | `U` | | Hold to put a stuck car back on the road |
 | `M` / `V` | Map / camera | Map / camera |
 | `T` / `B` / `N` | Skip time / rain / mute | Skip time / rain / mute |
