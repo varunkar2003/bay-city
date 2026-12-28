@@ -1,5 +1,10 @@
 import { Driving } from './driving.js';
 import { Food } from './food.js';
+import { Skills } from './skills.js';
+import { Fishing } from './fishing.js';
+import { Sport } from './sport.js';
+import { Races } from './races.js';
+import { Stunts } from './stunts.js';
 // Features that live in their own files plug in here, so the main loop does not have to know about each one.
 // Add the class to LIST. It is built with `new X(G)` once the rest of the game exists. Everything below is optional:
 //   static id = 'food'                     saved data lives in G.shop.d[id]; it needs static clean too
@@ -12,7 +17,7 @@ import { Food } from './food.js';
 //   blips()                                extra map markers: [{ x, z, c, sq }]
 //   stats(s)                               change the player's limits: s.hp (100), s.stam (how fast sprinting tires, 1), s.drive (0)
 //   shot(cam, dt)                          place the camera and return true to take it over
-const LIST = [Driving, Food];
+const LIST = [Driving, Food, Skills, Fishing, Sport, Races, Stunts];
 
 export const cleanAddons = (d, o) => { for (const A of LIST) if (A.id) o[A.id] = A.clean(d[A.id]); return o; };
 export class Addons {
