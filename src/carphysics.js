@@ -39,6 +39,7 @@ export class CarBody {
     this.lower = world.createCollider(R.ColliderDesc.roundCuboid(hx - .1, hy * .62 - .1, hz - .1, .1).setTranslation(0, cy, 0).setMass(0).setFriction(.25).setRestitution(.12).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(s.mass * 14), this.body);
     this.upper = world.createCollider(R.ColliderDesc.roundCuboid(hx * .72 - .1, (s.h - w.rad - cy - hy * .5) / 2 - .05, hz * .42 - .1, .1).setTranslation(0, (cy + hy * .5 + s.h - w.rad) / 2, -hz * .08).setMass(0).setFriction(.3), this.body);
     this.body.setAdditionalMassProperties(s.mass, { x: 0, y: s.soft ? -.02 : -.08, z: .05 }, { x: ix * (hz * hz + hy * hy) * 1.05, y: ix * (hx * hx + hz * hz) * 1.05, z: ix * (hx * hx + hy * hy) * 1.6 }, { x: 0, y: 0, z: 0, w: 1 }, true);
+    this.body.recomputeMassPropertiesFromColliders(); // or a car whose wheels touch the ground at once has no weight in its first step, gets a speed of NaN and never moves again
     const v = this.v = world.createVehicleController(this.body); v.indexUpAxis = 1; v.setIndexForwardAxis = 2;
     const rest = s.soft ? .34 : .24;
     [[w.hw, w.f, w.rad], [-w.hw, w.f, w.rad], [w.hw, w.r, w.rr], [-w.hw, w.r, w.rr]].forEach(([wx, wz, r], i) => {
