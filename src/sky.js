@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
-import { U } from './materials.js';
+import { U } from './materials.js'; import { SHADE } from './batch.js';
 const C = THREE.Color, lerp = THREE.MathUtils.lerp, ss = THREE.MathUtils.smoothstep;
 export class SkySystem {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer; this.hour = 16.6; this.speed = 24 / (26 * 60); this.rain = 0; this.rainTarget = 0;
     const sky = this.sky = new Sky(); sky.scale.setScalar(9000); sky.material.uniforms.showSunDisc.value = 1; { const m = sky.material; m.uniforms.uNight = U.night; m.fragmentShader = 'uniform float uNight;\n' + m.fragmentShader; m.fragmentShader = m.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( min( texColor, vec3( 2.7 ) ) + uNight * mix( vec3( .034, .030, .036 ), vec3( .004, .007, .017 ), smoothstep( 0., .45, direction.y ) ), 1.0 );'); } scene.add(sky);
     const u = this.u = sky.material.uniforms; u.mieDirectionalG.value = .82; u.cloudCoverage.value = .42; u.cloudDensity.value = .5;
-    const sun = this.sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(q.shadow); const R = this.R = q.shadowR, c = sun.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 620; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+    const sun = this.sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(q.shadow); const R = this.R = q.shadowR, c = sun.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 620; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 2.2; c.layers.enable(SHADE); scene.add(sun, sun.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x554433, 0); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xaabbcc, .0011);
     const n = 900, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, y = Math.random() ** .8 * .98 + .02, r = Math.sqrt(1 - y * y); p.set([Math.cos(a) * r * 4000, y * 4000, Math.sin(a) * r * 4000], i * 3); }
