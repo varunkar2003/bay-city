@@ -35,7 +35,7 @@ If it feels slow, pick **Low** graphics in the menu. It was built on a laptop wi
 | | |
 |---|---|
 | ![A red sports car on a city street](docs/drive.jpg) **Drive** cars, motorbikes and boats that dent, smoke and explode. | ![Driving away from the police](docs/chase.jpg) **Get chased** by patrol cars, officers on foot, roadblocks and a helicopter. |
-| ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, clothes shop, gun shop and your safehouse. |
+| ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, diner, corner stores, clothes shop, gun shop and your safehouse. |
 | ![A speedboat at sea](docs/boat.jpg) **Explore** the beach, pier, highway, airport and open sea. | ![A pavement with shops and a mission marker](docs/street.jpg) **Watch the city** change with the time of day, traffic and people. |
 
 Money, clothes, cars, weapons and story progress are saved in your browser. Use **Settings** in the menu to export them to a file and import them in another browser.
@@ -47,10 +47,12 @@ Money, clothes, cars, weapons and story progress are saved in your browser. Use 
 | `W` `A` `S` `D` | Walk | Drive |
 | Mouse | Look, hold right to aim, left to punch or shoot | Look around |
 | `F` | Get in | Get out |
-| `Shift` / `Space` | Sprint / jump | Handbrake (`Space`) |
+| `Shift` / `Space` | Sprint / jump | Handbrake (`Space`): tap it while steering to start a slide, keep steering in to hold it |
 | `E` / `G` | Use a marker / go inside | |
 | `1`–`4`, `R`, `C` | Weapon, reload, crouch | |
 | `Q` / `H` | | Radio / horn |
+| `Z` | Eat a snack you carry | Eat a snack you carry |
+| `U` | | Hold to put a stuck car back on the road |
 | `M` / `V` | Map / camera | Map / camera |
 | `T` / `B` / `N` | Skip time / rain / mute | Skip time / rain / mute |
 

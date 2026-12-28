@@ -1,6 +1,6 @@
 // Three street races against four computer drivers. The course is a smooth line along the streets; the drivers follow it with their own
 // code (ordinary traffic keeps lanes and stops at lights), overtake, back out when stuck and are put back on the road if all else fails.
-import * as THREE from 'three'; import { roadPos, blockPos, hwPath } from './layout.js'; import { Vehicle } from './vehicles.js'; import { U } from './materials.js'; import { num, own, clamp, money, near } from './minigame.js';
+import * as THREE from 'three'; import { roadPos, blockPos, hwPath } from './layout.js'; import { Vehicle } from './vehicles.js'; import { U } from './materials.js'; import { num, own, clamp, money, near } from './minigame.js'; import { inUse } from './delivery.js';
 const STEP = 4, R = Math.random, ORD = ['', '1st', '2nd', '3rd', '4th', '5th'], time = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const HWO = 5, CITY = 1.6; // how far right of the middle the line runs
 
@@ -56,8 +56,8 @@ const race = (id, name, c, x, z, fee, prize, cars, loan, info, when) => ({ pay: 
   begin(M, c) {
     const G = M.G, p = G.player, no = t => { M.cur = null; M.cool = 2; document.querySelector('#big').className = ''; G.hud.msg(t, 3, 'warn'); }; if (G.over || p.down) return no('Get back on your feet first'); if (when && !when(G.sky.hour)) return no('This one runs at night. Come back between 8 pm and 5 am'); if (G.wanted > 0) return no('Lose the police first'); if (G.money < fee) return no(`You need ${money(fee)} to enter`); G.pay(-fee); G.races.sweep(true);
     const line = course(id), T = G.traffic, B = line.L; Object.assign(c, { wait: true, line, t0: 0, count: 4.4, i: 0, s: 0, away: 0, racers: [], max: T.max }); T.max = Math.min(T.max, 6); if (p.car?.spec.boat) G.exit();
-    // five places on the grid; the player starts fourth. Move up if another player's car is in the way
-    const slot = (k, o) => { const i = Math.round((o + 30 - k * 6.6) / STEP), q = B[clamp(i, 0, B.length - 1)], l = k % 2 ? 1.9 : -2; return { s: i * STEP, l, x: q.x - q.fz * l, z: q.z + q.fx * l, yaw: Math.atan2(q.fx, q.fz) }; }; const o = [0, 12, 24, 36].find(o => [0, 1, 2, 3, 4].every(k => { const a = slot(k, o); return !T.list.some(v => v.driver === 'net' && near(v.pos, a, 6)); })) ?? 0;
+    // five places on the grid; the player starts fourth. Move up if another player's car, or one the player parked, is in the way
+    const slot = (k, o) => { const i = Math.round((o + 30 - k * 6.6) / STEP), q = B[clamp(i, 0, B.length - 1)], l = k % 2 ? 1.9 : -2; return { s: i * STEP, l, x: q.x - q.fz * l, z: q.z + q.fx * l, yaw: Math.atan2(q.fx, q.fz) }; }; const free = f => [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60].find(o => [0, 1, 2, 3, 4].every(k => { const a = slot(k, o); return !T.list.some(v => v !== p.car && f(v) && near(v.pos, a, 6.5)); })); const o = free(inUse) ?? free(v => v.driver === 'net') ?? 0;
     const S = [0, 1, 2, 3, 4].map(k => slot(k, o)); for (const a of S) T.clear(a.x, a.z, 6.5); const a = S[3]; let v = p.car; if (v) place(v, a.x, a.z, a.yaw); else { v = new Vehicle(G, loan, a.x, .05, a.z, a.yaw, { paint: 0xe07a08 }); v.touched = v.keep = v.loan = true; /* the shops will not buy or store it */ T.list.push(v); c.loan = v; G.enter(v); } c.car = v; c.grid = a; v.health = Math.max(v.health, 60); G.camYaw = a.yaw; G.camPitch = .15; G.focus.copy(v.pos);
     const PAINT = [0x0b3f8f, 0xd6b20a, 0x0e6b4b, 0xdedede]; [0, 1, 2, 4].forEach((k, n) => c.racers.push(new Racer(G, line, cars[n], S[k].s, S[k].l, [1.0, .965, .93, .985][n], PAINT[n]))); c.i = Math.round(a.s / STEP); c.s = a.s; M.target(line.cps[0], 9);
   },

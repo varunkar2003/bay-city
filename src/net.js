@@ -72,7 +72,7 @@ export class Net {
   // a remote driver takes over the matching empty car here if there is one, so parked cars don't double up
   encar(p, s) {
     const G = this.G, T = G.traffic, type = TYPES[s[8]]; if (!MODELS[type]) return; let v = T.list.find(o => !o.driver && o.type === type && Math.hypot(o.pos.x - s[1], o.pos.z - s[3]) < 6);
-    if (!v) { v = new Vehicle(G, type, s[1], s[2], s[3], 0); T.list.push(v); } v.rest(false); v.touched = true; v.paint.setHex(s[9] & 0xffffff); v.driver = 'net'; v.phys.body.setBodyType(G.R.RigidBodyType.KinematicPositionBased, true); v.netQ = new THREE.Quaternion(); v.step = () => { }; v.crash = () => { }; p.car = v;
+    if (!v) { v = new Vehicle(G, type, s[1], s[2], s[3], 0); T.list.push(v); } v.rest(false); v.touched = true; v.paint.setHex(s[9] & 0xffffff); v.driver = 'net'; v.phys.body.setBodyType(G.R.RigidBodyType.KinematicPositionBased, true); v.netQ = new THREE.Quaternion(); v.step = dt => v.weigh(dt); v.crash = () => { }; p.car = v;
   }
   uncar(p, gone) { const v = p.car; if (!v) return; p.car = null; delete v.step; delete v.crash; if (gone) { v.remove(); const L = this.G.traffic.list, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); return; } v.driver = null; v.ctl = { t: 0, s: 0, h: true }; v.phys.body.setBodyType(this.G.R.RigidBodyType.Dynamic, true); v.age = 0; }
 
