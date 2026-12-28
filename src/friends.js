@@ -117,6 +117,8 @@ export class Friends {
   }
   unboard(P, quiet) {
     const G = this.G, { v, s } = P.seat, h = P.h, f = v.fwd; P.seat = null; let q = null; if (!v.dead && !v.sunk) for (const [m, b] of [[1, s.z], [1, s.z - .9], [-1, s.z], [1, s.z + 1.2]]) { const a = Math.sign(s.x) * m * (v.spec.half[0] + .62), x = v.pos.x + f.z * a + f.x * b, z = v.pos.z - f.x * a + f.z * b, y = this.floor(x, v.pos.y, z); if (far({ x, z }, G.player.pos) > .7 && y > SEA - .3 && Math.abs(y - v.pos.y) < 1.4 && this.clear(x, y, z)) { q = { x, y, z }; break; } }
+    // boxed in on both sides: get out where the player did, at the back or the front
+    const p = G.player, L = v.spec.half[2] + .75; if (!q && !v.dead && !v.sunk && !p.car && far(p.pos, v.pos) < 9) { const yaw = Math.atan2(f.x, f.z), c = Math.cos(yaw), n = Math.sin(yaw), near = []; for (const e of [-L, L]) for (const w of [0, .85, -.85]) near.push({ x: v.pos.x + n * e + c * w, z: v.pos.z + c * e - n * w }); for (let k = 0; k < 8; k++) near.push({ x: p.pos.x + Math.sin(k * .785) * 1.3, z: p.pos.z + Math.cos(k * .785) * 1.3 }); near.sort((a, b) => far(a, p.pos) - far(b, p.pos)); q = near.map(o => ({ ...o, y: this.floor(o.x, p.pos.y, o.z) })).find(o => far(o, p.pos) > .7 && o.y > SEA - .3 && Math.abs(o.y - p.pos.y) < 1.4 && this.clear(o.x, o.y, o.z) && this.open(p.pos, o, p.pos.y) && this.pals.every(O => O === P || !O.h || O.off || O.seat || far(O.h.pos, o) > .6)) || null; }
     P.off = true; h.group.visible = false; P.back = .2; if (q) { h.pos.set(q.x, q.y, q.z); h.yaw = Math.atan2(f.x, f.z); this.on(P); G.audio.door(); if (!quiet) this.say(P, 'getout'); } else this.sync();
   }
   carStep(P, dt) {
