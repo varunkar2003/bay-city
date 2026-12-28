@@ -23,6 +23,8 @@ let HP; export function hwPath() {
 }
 // true where nothing should grow
 export const cleared = (x, z) => { const e = Math.max(Math.abs(x), -z); return e > HW - 15 && e < HW + 15 && z < HALF + 14 || x > HALF && z > HALF - 14 && z < HALF + 14 && x < HW + 14 || x < -HALF && z > HALF - 14 && z < HALF + 14 && x > -HW - 14 || x > AIR.x0 - 12 && z > AIR.z0 - 12 && z < AIR.z1 + 12 || LINKS.some(l => x > Math.min(l[0], l[2]) - 11 && x < Math.max(l[0], l[2]) + 11 && z > Math.min(l[1], l[3]) - 11 && z < Math.max(l[1], l[3]) + 11) || Math.abs(x - PIER.x) < 6 && z > PIER.z0 - 6; };
+// kept free of palms and trees for the gym, the court and the lanes of the stunt jumps
+export const openAir = (x, z) => z > EDGE && z < EDGE + 34 && (x > -106 && x < -26 || x > 196 && x < 330) || z < -HW && z > -HW - 95 && Math.abs(x + 156) < 13 || x > HW && x < AIR.x0 && Math.abs(z + 260) < 13 || Math.abs(x + 312) < 4 && z > -172 && z < -162 || Math.abs(z - 208) < 4 && x > 245 && x < 255;
 export function terrainH(x, z) {
   const south = z - EDGE, d = Math.max(Math.abs(x) - EDGE, -z - EDGE, south);
   if (d < 12) return 0;
@@ -30,4 +32,23 @@ export function terrainH(x, z) {
   const n = vn(x * .011 + 7, z * .011) * .62 + vn(x * .027, z * .027 + 3) * .28 + vn(x * .08, z * .08) * .1;
   const hill = land * (6 + 92 * n * n + 26 * n) * (1 - smooth(-60, 60, south) * .97);
   return hill - beach * 7.5;
+}
+export const BEACH_RAMPS = [blockPos(3), blockPos(1) - 20]; // x of each, 13 m long and 6 m wide
+const JUMPS = [[roadPos(2), -EDGE - 10.5, 3, 7], [EDGE + 11, roadPos(1), 7, 3], [215, EDGE + 7.8, 7, 3]]; // stunt ramps off the road: x, z, half sizes. They match RAMPS in stunts.js
+// what is under the wheels: 0 paved, 1 grass, 2 sand, 3 dirt path. Matches how the ground is drawn; plain comparisons, so cars can ask all the time
+export function surface(x, z) {
+  if (Math.abs(z - EDGE - 13) < 6.5) for (const r of BEACH_RAMPS) if (Math.abs(x - r) < 3) return 0;
+  for (const r of JUMPS) if (Math.abs(x - r[0]) < r[2] && Math.abs(z - r[1]) < r[3]) return 0;
+  const ax = Math.abs(x), az = Math.abs(z);
+  if (ax < EDGE && az < EDGE) {
+    const i = Math.floor((x + HALF) / P), j = Math.floor((z + HALF) / P); if (i !== 3 && i !== 1 || PARKS[i + ',' + j] !== 'park') return 0;
+    const u = x - blockPos(i), v = z - blockPos(j); if (Math.max(Math.abs(u), Math.abs(v)) > BLOCK / 2 - SW) return 0;
+    const d = Math.hypot(u, v); return Math.abs(d - 19) < 1.7 || d > 19 && Math.min(Math.abs(u - v), Math.abs(u + v)) < 2.4 ? 3 : 1;
+  }
+  if (x > AIR.x0 && x < AIR.x1 && z > AIR.z0 && z < AIR.z1 || Math.abs(x - PIER.x) < 2.6 && z > PIER.z0) return 0;
+  // the ring highway is a rectangle with rounded corners, open to the south
+  const c = HW - HWR, s = z > 0 ? HALF - HWR : -c, dx = ax - c, dz = z > 0 ? z - s : s - z;
+  if (dx > 0 && dz > 0 ? Math.abs(Math.hypot(dx, dz) - HWR) < 10.6 : dz <= 0 ? Math.abs(ax - HW) < 10.6 : z < 0 ? Math.abs(z + HW) < 10.6 : ax > HALF && Math.abs(z - HALF) < 10.6) return 0;
+  for (const l of LINKS) if (l[1] === l[3] ? Math.abs(z - l[1]) < 6.2 && x > Math.min(l[0], l[2]) && x < Math.max(l[0], l[2]) : Math.abs(x - l[0]) < 6.2 && z > Math.min(l[1], l[3]) && z < Math.max(l[1], l[3])) return 0;
+  return z > EDGE + 10 ? 2 : 1;
 }

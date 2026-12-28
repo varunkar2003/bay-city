@@ -1,3 +1,11 @@
+import { Driving } from './driving.js';
+import { Food } from './food.js';
+import { Skills } from './skills.js';
+import { Fishing } from './fishing.js';
+import { Sport } from './sport.js';
+import { Races } from './races.js';
+import { Stunts } from './stunts.js';
+import { Friends } from './friends.js';
 // Features that live in their own files plug in here, so the main loop does not have to know about each one.
 // Add the class to LIST. It is built with `new X(G)` once the rest of the game exists. Everything below is optional:
 //   static id = 'food'                     saved data lives in G.shop.d[id]; it needs static clean too
@@ -10,12 +18,11 @@
 //   blips()                                extra map markers: [{ x, z, c, sq }]
 //   stats(s)                               change the player's limits: s.hp (100), s.stam (how fast sprinting tires, 1), s.drive (0)
 //   shot(cam, dt)                          place the camera and return true to take it over
-import { Friends } from './friends.js';
-const LIST = [Friends]; // keep Friends last: it only offers to talk when nothing before it shows a hint
+const LIST = [Driving, Food, Skills, Fishing, Sport, Races, Stunts, Friends]; // keep Friends last: it only offers to talk when nothing before it shows a hint
 
 export const cleanAddons = (d, o) => { for (const A of LIST) if (A.id) o[A.id] = A.clean(d[A.id]); return o; };
 export class Addons {
-  constructor(G) { this.G = G; this.on_ = {}; this.cur = null; G.stats = { hp: 100, stam: 1, drive: 0 }; this.list = LIST.map(A => G[A.id || A.name.toLowerCase()] = new A(G)); }
+  constructor(G) { this.G = G; this.on_ = {}; this.cur = null; G.stats = { hp: 100, stam: 1, drive: 0 }; this.list = LIST.map(A => { const a = new A(G); if (A.id) G[A.id] = a; return a; }) /* class names are shortened in the built game, so only an id makes a safe name */; }
   // features tell each other what happened: G.addons.on('ate', f), G.addons.emit('ate', { ... })
   on(n, f) { (this.on_[n] ||= []).push(f); }
   emit(n, d = {}) { for (const f of this.on_[n] || []) f(d); }
