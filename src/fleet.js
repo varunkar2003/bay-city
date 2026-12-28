@@ -33,8 +33,8 @@ export class Crowd {
   }
 }
 // The shadow of a whole person as one mesh. Hair and other cut-out parts keep their texture.
-const SKIN = ['skinIndex', 'skinWeight'];
+const SKIN = ['skinIndex', 'skinWeight'], shades = new WeakMap(); // not in userData: copying a model turns that into text, pictures and all
 export function shadeOf(src, meshes) {
-  const s = src.userData.shade ||= (() => { const cut = meshes.filter(m => m.material.alphaTest > 0), c = cut.length ? cutout(cut[0].material.map, cut[0].material.alphaTest) : null; return { g: shape(meshes.filter(m => !(m.material.alphaTest > 0)).map(m => m.geometry), c ? cut.map(m => m.geometry) : null, SKIN), c }; })();
+  let s = shades.get(src); if (!s) shades.set(src, s = (() => { const cut = meshes.filter(m => m.material.alphaTest > 0), c = cut.length ? cutout(cut[0].material.map, cut[0].material.alphaTest) : null; return { g: shape(meshes.filter(m => !(m.material.alphaTest > 0)).map(m => m.geometry), c ? cut.map(m => m.geometry) : null, SKIN), c }; })());
   const f = meshes[0], o = shadeOnly(new THREE.SkinnedMesh(s.g, s.c ? s.c.mat : shadeMat)); if (s.c) o.customDepthMaterial = s.c.depth; o.frustumCulled = false; o.bind(f.skeleton, f.bindMatrix); f.parent.add(o); return o;
 }
