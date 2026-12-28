@@ -50,5 +50,5 @@ export class Street {
   near(p) { for (const m of this.machines) if (Math.abs(p.x - m.x) < .9 && Math.abs(p.z - m.z) < .9) return m; return null; }
 }
 export const PLACES = [ // face: the side of the cart customers stand on
-  { id: 'diner', name: 'The Greedy Pelican', c: '#4fd6c4', x: blockPos(2) + 15, z: blockPos(4) + 40.4 }, { id: 'dash1', name: 'Nibble & Dash', c: '#ff8a3c', x: blockPos(1) + 15, z: blockPos(3) + 40.4 }, { id: 'dash2', name: 'Nibble & Dash', c: '#ff8a3c', x: blockPos(5) - 15, z: blockPos(4) + 40.4 },
+  { id: 'diner', name: 'The Greedy Pelican', c: '#4fd6c4', x: blockPos(2) + 15, z: blockPos(4) + 40.4 }, { id: 'dash1', name: 'Nibble & Dash', c: '#ff8a3c', x: blockPos(1) - 20, z: blockPos(3) + 40.4 }, { id: 'dash2', name: 'Nibble & Dash', c: '#ff8a3c', x: blockPos(5) - 15, z: blockPos(4) + 40.4 },
   { id: 'dog', name: 'Hot Diggity', c: '#ffd23a', x: blockPos(3) + 8, z: blockPos(2) + 39.2, outdoor: true, face: 1, hello: ['Hot dogs! Best in the park. Only ones in the park.', 'You look like a mustard person.', 'Step right up, they bite less than they look.'] }, { id: 'cod', name: 'Holy Mackerel', c: '#7ac0ff', x: 30, z: EDGE + 14, outdoor: true, face: -1, hello: ['Fresh fish! It was swimming this morning.', 'Chips with that view?', 'Mind the gulls. They have no manners.'] }];

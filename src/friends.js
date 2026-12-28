@@ -101,8 +101,8 @@ export class Friends {
   }
 
   // ----- cars -----
-  // free seats: two in sports cars, vans and the like, four in ordinary cars; none on bikes and boats
-  seats(v) { const s = v.spec, x = s.seat?.[0] ?? .36; return s.bike || s.boat || v.type === 'police' ? [] : [{ x: -x, z: 0 }, ...['sedan', 'hatch', 'suv'].includes(v.base) ? [{ x: -x, z: -.75 }, { x, z: -.75 }] : []]; }
+  // free seats: two in sports cars, vans and the like, four in ordinary cars; none on bikes, boats and aircraft
+  seats(v) { const s = v.spec, x = s.seat?.[0] ?? .36; return s.bike || s.boat || s.air || v.type === 'police' ? [] : [{ x: -x, z: 0 }, ...['sedan', 'hatch', 'suv'].includes(v.base) ? [{ x: -x, z: -.75 }, { x, z: -.75 }] : []]; }
   free(v) { return this.seats(v).find(s => !this.pals.some(P => P.seat?.v === v && P.seat.s.x === s.x && P.seat.s.z === s.z)); }
   toCar(P, v, d, dt) {
     const h = P.h, sp = Math.abs(v.speed), s = v.health > 0 && !P.out && this.free(v); if (!s) { if (!P.full) { P.full = true; this.say(P, 'full'); } if (d > 60) this.off(P); else this.idle(P, dt); return; } const f = v.fwd, a = Math.sign(s.x) * (v.spec.half[0] + .62), b = s.z + .15, q = { x: v.pos.x + f.z * a + f.x * b, z: v.pos.z - f.x * a + f.z * b }, D = far(h.pos, q);
@@ -187,7 +187,7 @@ export class Friends {
   topic(P) { const G = this.G, p = G.player, r = Math.random(), h = G.sky.hour; if (G.wanted > 0) return 'police'; if (G.addons.cur && G.addons.cur !== this) return 'watch'; if (this.g) return 'bench'; if (G.places.in) return 'room'; if (r < .22 && G.sky.rain > .4) return 'rain'; if (r < .42 && (h > 21 || h < 5)) return 'night'; if (r < .5 && p.pos.z > EDGE + 9) return 'beach'; if (P.seat) return Math.abs(p.car?.speed || 0) > 27 ? 'fast' : 'drive'; return (p.real || 0) > 5 ? 'run' : (p.real || 0) > .6 ? 'walk' : 'idle'; }
   // back from out of sight, once the player is somewhere a person can walk to
   returns(P, dt) {
-    const G = this.G, p = G.player, v = p.car, y = p.pos.y; if ((P.back -= dt) > 0) return; P.back = .5; if (P.st === 'meet') { const s = P.at, d = far(s, p.pos); if (P.t > 420) { this.note(P.f, pick(REPLY.late)); return this.drop(P); } if (d < 80 && (d > 40 || G.hidden(s.x, s.z)) || d < 12) this.body(P, s.x, s.y, s.z, Math.random() * 6); return; } if (p.swim || p.down || G.places.busy || v && (Math.abs(v.speed) > 3 || v.spec.boat)) return;
+    const G = this.G, p = G.player, v = p.car, y = p.pos.y; if ((P.back -= dt) > 0) return; P.back = .5; if (P.st === 'meet') { const s = P.at, d = far(s, p.pos); if (P.t > 420) { this.note(P.f, pick(REPLY.late)); return this.drop(P); } if (d < 80 && (d > 40 || G.hidden(s.x, s.z)) || d < 12) this.body(P, s.x, s.y, s.z, Math.random() * 6); return; } if (p.swim || p.down || G.places.busy || v && (Math.abs(v.speed) > 3 || v.spec.boat || v.spec.air)) return;
     const beside = (o, L, yaw) => { for (const [a, b] of L) { const x = o.x + a, z = o.z + b; if (Math.hypot(x - p.pos.x, z - p.pos.z) > .75 && this.clear(x, y, z)) { this.body(P, x, y, z, yaw); return true; } } };
     if (G.places.in) { if (beside(G.places.in.door || p.pos, [[.6, -.2], [-.6, -.2], [.6, -1], [-.6, -1], [0, 0], [1.1, -.6], [-1.1, -.6]], Math.PI) && P.st === 'with') this.say(P, 'room'); return; }
     if (P.enter) { P.enter = false; if (beside(p.pos, [[1.3, .1], [-1.3, .1], [1.3, 1], [-1.3, 1]], p.yaw)) return; } const q = this.hide(P.st === 'with'); if (q) { this.body(P, q.x, q.y, q.z, Math.atan2(p.pos.x - q.x, p.pos.z - q.z)); if (P.st === 'with') this.say(P, 'back'); P.miss = 0; } else if ((P.miss = (P.miss || 0) + 1) > 24 && P.st === 'come') { this.note(P.f, 'I cannot get to you there. Call me from the street!'); this.drop(P); }
