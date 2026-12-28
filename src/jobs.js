@@ -1,5 +1,5 @@
 // Side missions that need more than checkpoints. Each has a marker, a begin, a step that returns the text to show, and a clean-up.
-import * as THREE from 'three'; import { Human, PEDS } from './people.js'; import { Vehicle } from './vehicles.js'; import { N, PIER, CURB, SEA, blockPos, roadPos } from './layout.js';
+import * as THREE from 'three'; import { HEISTS } from './heists.js'; import { Human, PEDS } from './people.js'; import { Vehicle } from './vehicles.js'; import { N, PIER, CURB, SEA, blockPos, roadPos } from './layout.js';
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r, FARES = 4;
 const COURSE = [[140, 525], [235, 590], [125, 665], [-20, 640], [-150, 585], [-90, 525], [PIER.x, PIER.z1 + 26]].map(([x, z]) => ({ x, z }));
 // somewhere beside a kerb, a proper drive away
@@ -26,4 +26,5 @@ export const JOBS = {
       const v = M.G.player.car, boat = v?.spec.boat; if (boat && !c.off) { c.off = true; c.wait = false; M.G.audio.blip(520); } const t = boat ? COURSE[c.n] : c.off && c.boat.health > 0 && !c.boat.dead ? c.boat.pos : c.dock; if (boat) c.boat = v; if (c.t !== t) { M.target(t, boat ? 9 : 5); M.mark.scale.y = 9; M.mark.position.y = SEA + 4.4; } c.buoy.visible = c.off; c.buoy.position.set(COURSE[c.n].x, SEA + .9 + Math.sin(performance.now() * .0016) * .12, COURSE[c.n].z);
       if (t === c.dock) this.moor(M, c); if (!boat) return t === c.dock ? 'Board a boat at the dock' : 'Get back in the boat'; if (near(v.pos, COURSE[c.n], 11)) { M.G.audio.blip(880); c.time += 4; if (++c.n >= COURSE.length) return M.end(true); } return `Buoy ${c.n + 1} / ${COURSE.length}`;
     },
-    clean(c) { c.buoy.removeFromParent(); c.buoy.geometry.dispose(); c.buoy.material.dispose(); } } };
+    clean(c) { c.buoy.removeFromParent(); c.buoy.geometry.dispose(); c.buoy.material.dispose(); } },
+  ...HEISTS };
