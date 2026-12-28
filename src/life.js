@@ -6,7 +6,7 @@ const phoneG = new THREE.BoxGeometry(.075, .15, .012), phoneM = new THREE.MeshSt
 
 export class Life {
   constructor(G) { this.G = G; this.box = document.querySelector('#talk'); this.lines = []; this.v = new V3(); }
-  say(h, kind) { if (!this.G.near(h.pos, 16) || h.line) return; const e = document.createElement('div'); e.textContent = pick(SAY[kind]); this.box.append(e); this.lines.push(h.line = { h, e, t: 2.6 }); }
+  say(h, kind) { if (!this.G.near(h.pos, 16) || h.line) return; const e = document.createElement('div'); e.textContent = SAY[kind] ? pick(SAY[kind]) : kind; this.box.append(e); this.lines.push(h.line = { h, e, t: 2.6 }); }
   frame(dt) { const c = this.G.cam; for (let i = this.lines.length - 1; i >= 0; i--) { const l = this.lines[i], v = this.v.set(l.h.pos.x, l.h.pos.y + (l.h.act?.k === 'sit' ? 1.55 : 2.0), l.h.pos.z); l.t -= dt; const far = v.distanceTo(c.position) > 22; v.project(c); if (l.t <= 0 || l.h.dead || l.h.down) { l.e.remove(); l.h.line = null; this.lines.splice(i, 1); continue; } l.e.style.display = v.z > 1 || far ? 'none' : ''; l.e.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) * 50).toFixed(2)}vw,${((1 - v.y) * 50).toFixed(2)}vh)`; } }
 
   // ----- walking to a point through a cluttered street -----

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { Batch, View, shape, cutout, shadeMat } from './batch.js';
-import { N, P, RW, HALF, BLOCK, SW, CURB, EDGE, SEA, cleared, roadPos, blockPos, DIRS, rightOf, rng, blockKind, terrainH } from './layout.js';
+import { BEACH_RAMPS, N, P, RW, HALF, BLOCK, SW, CURB, EDGE, SEA, cleared, roadPos, blockPos, DIRS, rightOf, rng, blockKind, terrainH } from './layout.js';
 import * as M from './materials.js';
 const { WALL } = M, V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 const mtx = (x, y, z, yaw = 0, s = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, yaw), new V3(s, s, s));
@@ -14,6 +14,8 @@ const BT = { // footprint + wall choices
 };
 export class World {
   constructor(scene, R, phys) { this.scene = scene; this.R = R; this.phys = phys; this.buildings = []; this.seats = []; this.knock = new Map(); this.debris = []; this.fountains = []; this.near = []; this.also = []; this.blips = []; this.t = 0; }
+  // height of the solid ground, floor or deck under a point; the hills are coarser than terrainH says
+  floor(x, y, z) { const h = this.phys.castRay(new this.R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 60, true, undefined, undefined, undefined, undefined, c => !c.parent()); return h ? y - h.timeOfImpact : -1e9; }
   fixed(desc) { return this.phys.createCollider(desc.setFriction(.9)); }
   async build(A) { this.ground(); this.blocks(); await this.city(A); this.nature(A); this.props(A); this.ramps(); this.nearBuild(); for (const b of this.batches) b.build(this.scene); }
   ground() {
@@ -120,7 +122,7 @@ export class World {
   ramps() {
     const mat = M.patch(new THREE.MeshStandardMaterial({ color: 0xb8894a, roughness: .7 }), { key: 'ramp', map: 'diffuseColor.rgb*=.65+.5*vns(vWP.xz*vec2(6.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.08,.05),step(.5,fract((vWP.x+vWP.z)*.35))*.55);' });
     const all = [], ramp = (x, z, yaw, L = 12, H = 3, W = 5) => { const v = [[-W / 2, 0, -L / 2], [W / 2, 0, -L / 2], [-W / 2, 0, L / 2], [W / 2, 0, L / 2], [-W / 2, H, L / 2], [W / 2, H, L / 2]], f = [0, 4, 5, 0, 5, 1, 2, 3, 5, 2, 5, 4, 0, 2, 4, 1, 5, 3], q = []; f.forEach(i => q.push(...v[i])); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals(); all.push(g.applyMatrix4(mtx(x, CURB, z, yaw))); const s = Math.sin(yaw / 2), c = Math.cos(yaw / 2); this.fixed(this.R.ColliderDesc.convexHull(new Float32Array(v.flat())).setTranslation(x, CURB, z).setRotation({ x: 0, y: s, z: 0, w: c })); };
-    const [x, z] = [blockPos(5), blockPos(5)]; ramp(x - 22, z - 14, 0); ramp(x - 22, z + 16, Math.PI); ramp(x + 4, z, Math.PI / 2, 16, 4.6, 6); ramp(x + 26, z - 20, 0, 9, 2.2); ramp(blockPos(0), blockPos(1), 0, 14, 3.6); ramp(blockPos(3), EDGE + 13, 0, 13, 3.4, 6); ramp(blockPos(1) - 20, EDGE + 13, 0, 13, 3.4, 6); const m = new THREE.Mesh(mergeGeometries(all), mat); m.castShadow = m.receiveShadow = true; this.scene.add(m);
+    const [x, z] = [blockPos(5), blockPos(5)]; ramp(x - 22, z - 14, 0); ramp(x - 22, z + 16, Math.PI); ramp(x + 4, z, Math.PI / 2, 16, 4.6, 6); ramp(x + 26, z - 20, 0, 9, 2.2); ramp(blockPos(0), blockPos(1), 0, 14, 3.6); for (const x of BEACH_RAMPS) ramp(x, EDGE + 13, 0, 13, 3.4, 6); const m = new THREE.Mesh(mergeGeometries(all), mat); m.castShadow = m.receiveShadow = true; this.scene.add(m);
   }
   key(x, z) { return Math.floor(x / 16) + ',' + Math.floor(z / 16); }
   addKnock(k) { if (k.kind === 'bench' || k.seats) for (const [a, b, y] of k.seats || [[.35, .02, 0], [-.35, .02, 0]]) { const s = Math.sin(k.yaw), c = Math.cos(k.yaw); this.seats.push({ x: k.x + a * c + b * s, z: k.z - a * s + b * c, yaw: k.yaw + y, k }); } const c = this.key(k.x, k.z); (this.knock.get(c) || this.knock.set(c, []).get(c)).push(k); }
