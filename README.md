@@ -38,9 +38,11 @@ If it feels slow, pick **Low** graphics in the menu. It was built on a laptop wi
 | ![A story scene with Mara Finch](docs/story.jpg) **Follow the story** through seven linked chapters, plus six side missions. | ![Inside the bar](docs/bar.jpg) **Go inside** the bar, diner, corner stores, clothes shop, gun shop and your safehouse. |
 | ![A speedboat at sea](docs/boat.jpg) **Explore** the beach, pier, highway, airport and open sea. | ![A pavement with shops and a mission marker](docs/street.jpg) **Watch the city** change with the time of day, traffic and people. |
 
+**Make friends.** Walk up to people and talk. If you get on, you swap numbers, and they will walk, ride, dance and sit on a bench with you.
+
 **Fly** a helicopter, a light plane or a twin-engine cargo plane from the airport or the city helipad. **Pull off heists** with friends: rob the Bayline Savings vault, take down an armoured truck, or steal a cargo plane full of gold. **Buy** homes (each one is somewhere to wake up and adds garage space), cars from Harbour Motors and aircraft from Bay Aviation at the airport.
 
-Money, clothes, cars, homes, weapons and story progress are saved in your browser. Use **Settings** in the menu to export them to a file and import them in another browser.
+Money, clothes, cars, homes, weapons, friends and story progress are saved in your browser. Use **Settings** in the menu to export them to a file and import them in another browser.
 
 ## Controls
 
@@ -50,7 +52,8 @@ Money, clothes, cars, homes, weapons and story progress are saved in your browse
 | Mouse | Look, hold right to aim, left to punch or shoot | Look around |
 | `F` | Get in | Get out |
 | `Shift` / `Space` | Sprint / jump | Handbrake (`Space`): tap it while steering to start a slide, keep steering in to hold it |
-| `E` / `G` | Use a marker / go inside | |
+| `E` / `G` | Use a marker, talk to someone / go inside | |
+| `P` | Phone: friends, taxi, your cars | Phone |
 | `1`–`4`, `R`, `C` | Weapon, reload, crouch | |
 | `Q` / `H` | | Radio / horn |
 | `Z` | Eat a snack you carry | Eat a snack you carry |
