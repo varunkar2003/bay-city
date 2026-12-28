@@ -1,5 +1,5 @@
 // Side missions that need more than checkpoints. Each has a marker, a begin, a step that returns the text to show, and a clean-up.
-import * as THREE from 'three'; import { Human, PEDS } from './people.js'; import { Vehicle } from './vehicles.js'; import { DELIVERY } from './delivery.js'; import { N, PIER, CURB, SEA, blockPos, roadPos } from './layout.js';
+import * as THREE from 'three'; import { Human, PEDS } from './people.js'; import { Vehicle } from './vehicles.js'; import { DELIVERY, inUse } from './delivery.js'; import { N, PIER, CURB, SEA, blockPos, roadPos } from './layout.js';
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r, FARES = 4;
 const COURSE = [[140, 525], [235, 590], [125, 665], [-20, 640], [-150, 585], [-90, 525], [PIER.x, PIER.z1 + 26]].map(([x, z]) => ({ x, z }));
 // somewhere beside a kerb, a proper drive away
@@ -9,7 +9,7 @@ export const JOBS = {
   meals: DELIVERY,
   taxi: {
     pay: 2000, marker: { id: 'taxi', name: 'Taxi Shift', c: '#ffe066', x: blockPos(4) + 15, z: blockPos(4) + 40.4, info: `${FARES} fares. Stop beside each one, and do not wreck the cab.` },
-    begin(M, c) { const G = M.G, z = roadPos(5) - 7.4, taken = G.traffic.list.filter(v => v.driver === 'player' || v.driver === 'net'), x = [0, -9, 9, -18].map(d => c.s.x + d).find(x => !taken.some(v => near(v.pos, { x, z }, 6.5))) ?? c.s.x; c.time = 100; c.fare = 1; G.traffic.clear(x, z); const v = c.cab = new Vehicle(G, 'taxi', x, .05, z, Math.PI / 2); v.keep = v.touched = true; G.traffic.list.push(v); this.call(M, c, c.s); },
+    begin(M, c) { const G = M.G, z = roadPos(5) - 7.4, taken = G.traffic.list.filter(inUse), x = [0, -9, 9, -18, 18, -27, -36].map(d => c.s.x + d).find(x => !taken.some(v => near(v.pos, { x, z }, 6.5))) ?? c.s.x; c.time = 100; c.fare = 1; G.traffic.clear(x, z); const v = c.cab = new Vehicle(G, 'taxi', x, .05, z, Math.PI / 2); v.keep = v.touched = v.loan = true; G.traffic.list.push(v); this.call(M, c, c.s); },
     // someone waits on the pavement
     call(M, c, from) { c.at = stop(from); c.riding = false; const h = c.who = new Human(M.G, PEDS[Math.floor(Math.random() * PEDS.length)]); h.pos.set(c.at.x + 3.2, CURB, c.at.z); h.yaw = -Math.PI / 2; h.place(); },
     step(M, c, dt) {

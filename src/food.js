@@ -49,7 +49,7 @@ export class Food {
   static id = 'food';
   static clean(v) { const o = { snacks: {}, shut: {} }; for (const k of SNACKS) { const n = Math.round(num(own(own(v, 'snacks'), k), 0, LIMIT)); if (n) o.snacks[k] = n; } for (const p of PLACES) { const n = num(own(own(v, 'shut'), p.id), 0, 300); if (n > 0) o.shut[p.id] = n; } return o; }
   constructor(G) {
-    this.G = G; this.buff = { feet: null, full: null }; this.now = 0; this.slow = 0; this.me = null; this.sit = null; this.party = []; this.freeze = true;
+    this.G = G; this.buff = { feet: null, full: null }; this.now = 0; this.slow = 0; this.spare = 0; this.me = null; this.sit = null; this.party = []; this.freeze = true;
     for (const q of PLACES) { const p = { ...q }, kind = p.id.startsWith('dash') ? 'dash' : p.id; p.rows = () => this.rows(kind, p.id); if (!p.outdoor) { p.build = (P, s) => room(P, s, kind, Human); p.hello = HI[kind]; p.closed = () => this.rob.closed(p.id) || ''; } p.m = G.missions.mk(p.c); p.m.position.set(p.x, 1.1, p.z); p.m.scale.set(1.2, 2, 1.2); G.shop.places.push(p); }
     this.street = new Street(G, PLACES); this.rob = new Holdup(this); this.hud = document.createElement('div'); this.hud.id = 'food'; this.hud.style.cssText = 'position:absolute;left:272px;bottom:16px;font-size:14px;display:none;white-space:nowrap'; document.querySelector('#hud').append(this.hud);
   }
@@ -66,9 +66,10 @@ export class Food {
   stock(k) { const S = this.d.snacks; S[k] = Math.min(LIMIT, (S[k] || 0) + 1); this.G.shop.save(); if (!this.told) { this.told = true; this.G.hud.msg('Press <k>Z</k> to eat a snack, also in a car', 3.5); } }
 
   // ----- what food does -----
-  bonus(k, v) { const b = this.buff[k], better = k === 'feet' ? !b || v.k <= b.k : !b || v.k >= b.k; if (better) this.buff[k] = v; } // a small coffee never replaces a better one
+  // a weaker bonus never cuts a better one short: it waits in `then` and takes over for the time it has left
+  bonus(k, v) { const b = this.buff[k]; if (!b || b.t < 30 || (k === 'feet' ? v.k < b.k : v.k > b.k)) { v.then = b; this.buff[k] = v; } else if (v.t > b.t) { v.then = b.then; b.then = v; } }
   mouthful(it, share) { this.now += (it.hp || 0) * share; this.slow += (it.slow || 0) * share; }
-  finish(it, table) { const t = (it.min || 0) * 60; if (it.feet) this.bonus('feet', { k: it.feet, t }); if (table && it.full) this.bonus('full', { k: it.full, t }); this.G.addons.emit(it.way === 'sip' ? 'drank' : 'ate', { item: it.id }); }
+  finish(it, table) { const t = (it.min || 0) * 60; this.now += this.spare; this.spare = 0; if (it.feet) this.bonus('feet', { k: it.feet, t }); if (table && it.full) this.bonus('full', { k: it.full, t }); this.G.addons.emit(it.way === 'sip' ? 'drank' : 'ate', { item: it.id, name: it.n }); }
   sound(it) { const A = this.G.audio, r = Math.random(); if (it.way === 'sip') { A.noise(.16, 1100 + r * 300, 'bandpass', .07); A.tone(230, 130, .09, 'sine', .07); } else if (['crisps', 'taco', 'donut'].includes(it.look)) { A.noise(.09, 2600 + r * 900, 'bandpass', .14); A.noise(.05, 4200, 'highpass', .05); } else A.noise(.08, 700 + r * 500, 'lowpass', .16); }
 
   // ----- standing up, walking about, or at the wheel -----
@@ -84,12 +85,12 @@ export class Food {
   // ----- at a table -----
   table() { const r = this.G.places.in; if (!r?.seats) return null; const n = 1 + this.friends().length, L = r.seats.filter(t => !t.by); return L.find(t => t.at.length >= n) || L[0]; }
   friends() { const L = this.G.friends?.with; return Array.isArray(L) ? L.filter(h => h && h.group && !h.dead && !h.down) : []; }
-  dine(k) { const G = this.G, r = G.places.in, t = this.table(); if (!t || this.busy) return; t.by = G.player; this.sit = { r, t, k, s: 'in', w: 0, hurt: G.player.lastHurt }; G.shop.close(); G.places.fade.style.opacity = 1; G.addons.take(this); }
+  dine(k) { const G = this.G, r = G.places.in, t = this.table(); if (!t || this.busy) return; t.by = G.player; this.spare = 0; this.sit = { r, t, k, s: 'in', w: 0, hurt: G.player.lastHurt }; G.shop.close(); G.places.fade.style.opacity = 1; G.addons.take(this); }
   begin() {
     const s = this.sit, G = this.G, { r, t } = s, it = ITEMS[s.k], p = G.player; s.s = 'eat'; p.aiming = p.crouch = false; p.teleport(r.x + t.stand[0], FLOOR + .05, r.z + t.stand[1], t.at[0].yaw); p.cur = p.prev = null; p.mv.set(0, 0, 0); p.want = undefined;
     const seat = q => ({ ...q, x: r.x + q.x, z: r.z + q.z, px: r.x + q.px, pz: r.z + q.pz }); this.party = [p, ...this.friends()].slice(0, t.at.length).map((h, i) => new Meal(h, it, { root: G.scene, seat: seat(t.at[i]), bites: 6, gap: 1.3 + i * .13 })); G.audio.noise(.1, 3000, 'bandpass', .06); G.audio.tone(1800, 1700, .12, 'sine', .04); G.places.fade.style.opacity = 0; if (r.staff) G.life.say(r.staff, 'Enjoy!');
   }
-  leave() { const s = this.sit, G = this.G; if (!s) return; for (const m of this.party) { const h = m.h, i = this.party.indexOf(m); m.free(); if (i) { h.pos.set(s.r.x + s.t.stand[0] * .75, FLOOR, s.r.z + s.t.stand[1] + i * .7); h.place(); } } this.party = []; s.t.by = null; this.sit = null; G.places.fade.style.opacity = 0; const p = G.player; if (s.s !== 'in' && !p.down && !p.car && p.pos.y > 250) { p.cur = p.prev = null; p.pos.set(s.r.x + s.t.stand[0], FLOOR, s.r.z + s.t.stand[1]); p.yaw = p.want = G.camYaw = s.r.z + s.t.stand[1] < s.r.use.z + 1 ? 0 : Math.PI; G.camPitch = .1; p.place(); } G.cl = undefined; }
+  leave() { const s = this.sit, G = this.G; if (!s) return; this.spare = 0; for (const m of this.party) { const h = m.h, i = this.party.indexOf(m); m.free(); if (i) { h.pos.set(s.r.x + s.t.stand[0] * .75, FLOOR, s.r.z + s.t.stand[1] + i * .7); h.place(); } } this.party = []; s.t.by = null; this.sit = null; G.places.fade.style.opacity = 0; const p = G.player; if (s.s !== 'in' && !p.down && !p.car && p.pos.y > 250) { p.cur = p.prev = null; p.pos.set(s.r.x + s.t.stand[0], FLOOR, s.r.z + s.t.stand[1]); p.yaw = p.want = G.camYaw = s.r.z + s.t.stand[1] < s.r.use.z + 1 ? 0 : Math.PI; G.camPitch = .1; p.place(); } G.cl = undefined; }
   modal(dt) {
     const s = this.sit, G = this.G, p = G.player; if (!s || G.places.in !== s.r) { G.addons.drop(); return ''; } s.w += dt; if (s.s === 'in') { if (s.w > .3) this.begin(); return ''; }
     const me = this.party[0]; if (p.lastHurt < .5 && s.w > .6) { G.hud.msg('You were interrupted', 1.5, 'warn'); G.addons.drop(); return ''; } const skip = G.I.hit('KeyE');
@@ -105,10 +106,11 @@ export class Food {
   }
   frame(dt) {
     const G = this.G, p = G.player, top = G.stats.hp; this.street.frame(dt); this.rob.frame(dt);
-    if (this.now > 0) { if (p.hp > 0) p.hp = Math.min(top, p.hp + this.now); this.now = 0; } if (this.slow > 0) { const n = Math.min(this.slow, dt * 2.6); this.slow -= n; if (p.hp <= 0) this.slow = 0; else p.hp = Math.min(top, p.hp + n); }
-    if (p.hp <= 0 || G.over) { this.buff.feet = this.buff.full = null; this.slow = 0; } for (const k in this.buff) { const b = this.buff[k]; if (b && (b.t -= dt) <= 0) this.buff[k] = null; }
+    // at a table, health above the maximum is kept until the meal raises that maximum
+    if (this.now > 0) { if (p.hp > 0) { if (this.sit) this.spare += Math.max(0, p.hp + this.now - top); p.hp = Math.min(top, p.hp + this.now); } this.now = 0; } if (this.slow > 0) { const n = Math.min(this.slow, dt * 2.6, this.sit ? Math.max(0, top - p.hp) : 9); this.slow -= n; if (p.hp <= 0) this.slow = 0; else p.hp = Math.min(top, p.hp + n); }
+    if (p.hp <= 0 || G.over) { this.buff.feet = this.buff.full = null; this.slow = 0; } for (const k in this.buff) { let b = this.buff[k]; for (let q = b; q; q = q.then) q.t -= dt; while (b && b.t <= 0) b = b.then; this.buff[k] = b || null; }
     const m = this.me; if (m) { const e = m.step(dt), car = p.car; if (p.down || p.hp <= 0 || G.over || G.story.scene || p.swim) this.end(false); else if (p.aiming || p.punchT > 0 || m.car !== undefined && m.car !== car) this.end(true); else { m.car = car; if (e === 'bite') { this.mouthful(m.it, 1 / m.o.bites); this.sound(m.it); } if (e === 'done') { this.end(true); } else { m.show(p.meshes[0].visible); m.pose(); } } }
-    for (const q of this.party) q.pose(); const r = G.places.in; if (r?.seats) this.guests(r, dt); this.line(dt);
+    for (const q of [...this.party]) if (q.h.dead) { q.free(); this.party.splice(this.party.indexOf(q), 1); } else q.pose(); const r = G.places.in; if (r?.seats) this.guests(r, dt); this.line(dt);
   }
   // guests at the tables, shoppers and the cook
   guests(r, dt) {
