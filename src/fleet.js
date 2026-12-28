@@ -16,7 +16,7 @@ export class Fleet {
   constructor(G, models, mat) { this.G = G; this.models = models; this.mat = mat; this.kinds = {}; }
   kind(t) { if (this.kinds[t]) return this.kinds[t]; const S = this.G.scene, m = this.models[t]; return this.kinds[t] = { far: new Pool(S, m.low, this.mat, false), near: new Pool(S, shape([m.body]), shadeMat, true), low: new Pool(S, shape([m.low]), shadeMat, true) }; }
   cull(V) {
-    for (const v of this.G.traffic.list) { if (!v.group.visible) continue; const k = this.kind(v.type), p = v.group.position, r = v.spec.half[2] + 1; if (v.far && V.sees(p.x, p.y, p.z, r)) k.far.put(v); if (V.shades(p.x, p.y, p.z, r)) (v.far ? k.low : k.near).put(v); }
+    for (const v of this.G.traffic.list) { if (!v.group.visible) continue; const k = this.kind(v.type), p = v.group.position, r = v.spec.half[2] + (v.spec.air ? 5 : 1); /* wings and rotors reach further */ if (v.far && V.sees(p.x, p.y, p.z, r)) k.far.put(v); if (V.shades(p.x, p.y, p.z, r)) (v.far ? k.low : k.near).put(v); }
     for (const t in this.kinds) for (const k in this.kinds[t]) this.kinds[t][k].end();
   }
 }
